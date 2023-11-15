@@ -3,6 +3,9 @@
 
 namespace DynaPlex::Models {
 	//forward declarations of the registration functions of MDPs:
+	namespace airplane {
+		void Register(Dynaplex::Registry&);
+	}
 	namespace lost_sales {
 		void Register(DynaPlex::Registry&);
 	}
@@ -13,5 +16,6 @@ namespace DynaPlex::Models {
 	void RegistrationManager::RegisterAll(DynaPlex::Registry& registry) {
 		lost_sales::Register(registry);
 		bin_packing::Register(registry);
+		airplane::Register(registry);
 	}
 }

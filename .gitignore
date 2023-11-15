@@ -27,3 +27,4 @@ bld/
 /python/lib
 poetry*.lock
 /docs/build/
+/CMakeUserPresets.json
