@@ -7,14 +7,21 @@
 namespace DynaPlex::Models {
 	namespace airplane /*must be consistent everywhere for complete mdp defininition and associated policies.*/
 	{
-		class EmptyPolicy
+		class MDP;
+
+		class RuleBasedPolicy
 		{
 			//this is the MDP defined inside the current namespace!
 			std::shared_ptr<const MDP> mdp;
 			const VarGroup varGroup;
+			double price_threshold_low;
+			double price_threshold_high;
+			int64_t seat_threshold_low;
+			int64_t seat_threshold_high;
+			int64_t remainingday_threshold;
 			//You could add policy parameters here:
 		public:
-			EmptyPolicy(std::shared_ptr<const MDP> mdp, const VarGroup& config);
+			RuleBasedPolicy(std::shared_ptr<const MDP> mdp, const VarGroup& config);
 			int64_t GetAction(const MDP::State& state) const;
 		};
 

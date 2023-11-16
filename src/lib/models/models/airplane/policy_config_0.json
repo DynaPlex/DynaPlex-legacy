@@ -6,5 +6,7 @@
  * - It also simplifies unit_tests, see tests/mdp_unit_tests/*.cpp. 
  */
 {
-  "id": "empty_policy"
+  "id": "rule_based",
+  "price_threshold_low": 1000.0,
+  "price_threshold_high": 2000.0
 }

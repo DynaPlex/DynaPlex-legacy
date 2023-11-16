@@ -6,7 +6,8 @@
  * - It also simplifies unit_tests, see tests/mdp_unit_tests/*.cpp. 
  */
 {
-  "id": "empty_example",
-  "discount_factor": 1.0
+  "id": "airplane",
+  "InitialDays": 25,
+  "InitialSeats":  12
   //other variables that are read by the constructor go here
 }

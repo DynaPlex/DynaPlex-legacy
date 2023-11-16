@@ -11,10 +11,19 @@ namespace DynaPlex::Models {
 		class MDP
 		{			
 		public:	
-			double discount_factor;
 			//any other mdp variables go here:
+
+			DynaPlex::DiscreteDist cust_dist;
+			std::vector<double> PricePerSeatPerCustType;
+
+			int64_t InitialSeats;
+			int64_t InitialDays;
 			 
 			struct State {
+				int64_t RemainingDays;
+				int64_t RemainingSeats;
+				double PriceOfferedPerSeat;
+
 				//using this is recommended:
 				DynaPlex::StateCategory cat;
 				DynaPlex::VarGroup ToVarGroup() const;
@@ -22,7 +31,9 @@ namespace DynaPlex::Models {
 				bool operator==(const State& other) const = default;
 			};
 			//Event may also be struct or class like.
-			using Event = int64_t;
+			struct Event {
+				double PriceOfferedPerSeat;
+			};
 
 			double ModifyStateWithAction(State&, int64_t action) const;
 			double ModifyStateWithEvent(State&, const Event& ) const;
