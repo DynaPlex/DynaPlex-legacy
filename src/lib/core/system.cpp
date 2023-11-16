@@ -36,7 +36,7 @@ namespace DynaPlex {
             return fs::exists(file_path);
         }
 
-        std::string filepath_impl(const std::initializer_list<std::string>& subdirs, const std::string& filename) const {
+        std::string filepath_impl(const std::vector<std::string>& subdirs, const std::string& filename) const {
             fs::path curr_path = io_location_;
 
             for (const auto& subdir : subdirs) {
@@ -64,6 +64,9 @@ namespace DynaPlex {
         fs::path io_location_;
         std::function<void()> barrier_callback_;
     };
+
+
+   
 
     std::string System::SetFileExtension(const std::string& filepath, const std::string& extension) {
         fs::path p(filepath);
@@ -133,6 +136,11 @@ namespace DynaPlex {
     bool System::file_exists(const std::string& subdir, const std::string& subsubdir, const std::string& subsubsubdir, const std::string& subsubsubsubdir, const std::string& filename) const {
         return pimpl->file_exists_impl({ subdir , subsubdir,subsubsubdir, subsubsubsubdir }, filename);
     }
+
+    std::string System::filepath(const std::vector<std::string>& subdirs, const std::string& filename) const {
+        return pimpl->filepath_impl(subdirs, filename);
+    }
+
 
     std::string System::filepath(const std::string& subdir, const std::string& subsubdir, const std::string& subsubsubdir, const std::string& subsubsubsubdir, const std::string& filename) const {
         return pimpl->filepath_impl({ subdir,subsubdir,subsubsubdir,subsubsubsubdir }, filename);

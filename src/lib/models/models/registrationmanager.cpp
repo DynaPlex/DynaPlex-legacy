@@ -12,10 +12,14 @@ namespace DynaPlex::Models {
 	namespace bin_packing {
 		void Register(DynaPlex::Registry&);
 	}
+	namespace order_picking {
+		void Register(DynaPlex::Registry&);
+	}
 	
 	void RegistrationManager::RegisterAll(DynaPlex::Registry& registry) {
 		lost_sales::Register(registry);
 		bin_packing::Register(registry);
-		airplane::Register(registry);
+		order_picking::Register(registry);
+		airplaine::Register(registry);
 	}
 }

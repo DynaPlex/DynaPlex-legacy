@@ -22,11 +22,11 @@ namespace DynaPlex::NN {
 		}
 		vars.Add("q_hat_vec", q_hat_vec);
 		if (std::isnan(q_hat) || std::isinf(q_hat)) {
-			throw DynaPlex::Error("Sample: Value error, z-statistics must be a real number.");
+			throw DynaPlex::Error("Sample: Value error, best q-value must be a real number.");
 		}
 		vars.Add("q_hat", q_hat);
 		if (std::isnan(z_stat) || std::isinf(z_stat)) {
-			throw DynaPlex::Error("Sample: z-statistics must be a real number.");
+			throw DynaPlex::Error("Sample: Value error, z-statistic must be a real number.");
 		}
 		vars.Add("z_stat", z_stat);
 		for (const auto& value : cost_improvement) {
@@ -50,7 +50,41 @@ namespace DynaPlex::NN {
 
 		return vars;
 		
+		return vars;		
 	}
+	DynaPlex::VarGroup Sample::ToVarGroupWithFeats(DynaPlex::MDP mdp) const {
+		DynaPlex::VarGroup vars;
+		if (!mdp->CheckConformant(state))
+			throw DynaPlex::Error("Sample::ToVarGroupWithFeats - state nonconformant with mdp.");
+		
+		vars.Add("action_label", action_label);
+		auto allowedActions = mdp->AllowedActions(state);
+		
+		//vars.Add("allowed_actions", allowedActions);
+
+		std::vector<int64_t> actionMask(mdp->NumValidActions(), 0);
+		for (auto action : allowedActions) {
+			actionMask[action] = 1;
+		}
+		vars.Add("allowed_actions", actionMask);
+
+		if (!mdp->ProvidesFlatFeatures()) {
+			throw DynaPlex::Error("Sample::ToVarGroupWithFeats - mdp does not provide flat features. This is currently unsupported.");
+		}
+		auto num_feats = mdp->NumFlatFeatures();
+
+		std::vector<float> feats(num_feats);
+		mdp->GetFlatFeatures(state,feats);
+		std::vector<double> d_feats;
+		for (auto f: feats)
+		{
+			d_feats.push_back(static_cast<double>(f));
+		}
+		vars.Add("features", d_feats);
+
+		return vars;
+	}
+
 
 }
 

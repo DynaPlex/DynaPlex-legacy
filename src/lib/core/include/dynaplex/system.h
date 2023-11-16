@@ -9,6 +9,8 @@
 namespace DynaPlex {
 
     class System {
+        friend class DynaPlexProvider;
+
     public: 
         System();
         System(bool TorchAvailable, std::uint32_t worldRank, std::uint32_t worldSize, std::function<void()> barrier_cb);
@@ -109,6 +111,10 @@ namespace DynaPlex {
             return sys;
         }
     private:
+
+        std::string filepath(const std::vector<std::string>& subdirs, const std::string& filename) const;
+
+
         class Impl;  // Forward declare the implementation class
         std::unique_ptr<Impl> pimpl;  // Pointer to the implementation
     };
