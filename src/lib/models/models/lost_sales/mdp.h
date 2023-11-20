@@ -52,7 +52,7 @@ namespace DynaPlex::Models {
 			//Remainder of the DynaPlex API:
 			double ModifyStateWithAction(State&, int64_t action) const;
 			double ModifyStateWithEvent(State&,const Event&) const;
-			Event GetEvent(DynaPlex::RNG&) const;		
+			Event GetEvent(const State&, DynaPlex::RNG&) const;		
 			std::vector<std::tuple<Event, double>> EventProbabilities() const;
 			DynaPlex::VarGroup GetStaticInfo() const;			
 			DynaPlex::StateCategory GetStateCategory(const State&) const;			

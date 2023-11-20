@@ -1,11 +1,7 @@
 ﻿
 cmake_minimum_required (VERSION 3.20)
 
-<<<<<<<< HEAD:src/examples/lotte_executable/CMakeLists.txt
-set(targetname lotte_executable)
-========
 set(targetname executable_order_picking)
->>>>>>>> origin/master:src/executables/executable_order_picking/CMakeLists.txt
 
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS "*.cpp")
 file(GLOB_RECURSE headers CONFIGURE_DEPENDS "*.h")

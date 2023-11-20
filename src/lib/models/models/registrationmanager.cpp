@@ -15,11 +15,15 @@ namespace DynaPlex::Models {
 	namespace order_picking {
 		void Register(DynaPlex::Registry&);
 	}
+	namespace lot_sizing {
+		void Register(DynaPlex::Registry&);
+	}
 	
 	void RegistrationManager::RegisterAll(DynaPlex::Registry& registry) {
 		lost_sales::Register(registry);
 		bin_packing::Register(registry);
 		order_picking::Register(registry);
-		airplaine::Register(registry);
+		airplane::Register(registry);
+		lot_sizing::Register(registry);
 	}
 }
