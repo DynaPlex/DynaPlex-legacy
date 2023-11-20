@@ -66,10 +66,20 @@ namespace DynaPlex
 
 	public:
 		static DiscreteDist GetConstantDist(int64_t value);
+		static DiscreteDist GetAdanDist(double mean, double stdev);
 		static DiscreteDist GetZeroDist();
 		static DiscreteDist GetPoissonDist(double mean);
 		static DiscreteDist GetGeometricDist(double mean);
 		
+		// Functions to support Adan distributions:
+		static bool CheckAdanDemandCondition(double mean, double stdev);
+		static std::vector<double> GetPoissonAdanPMF(double rate);
+		static std::vector<double> GetBinomialAdanPMF(size_t k, double p);
+		static std::vector<double> GetNegativeBinomialAdanPMF(size_t k, double p);
+		static std::vector<double> GetGeometricAdanPMF(double p);
+		static std::vector<double> GetMixPMF(std::vector<double> pmf1, std::vector<double> pmf2, double p1, double p2);
+		static std::vector<double> GetBinomialCoefficientVector(size_t n);
+		static double GetNegativeBinomialCoefficient(size_t n, double last_coefficient, size_t last_iterator);
 		/**
 		 * Example: GetCumtomDist with probs = {0.1 0.2, 0.3, 0.4} and offset = -2 
 		 * corresponds to -2 with prob 0.1, -1 with prob 0.2, 0 with prob 0.3 and 1 with prob 0.4.
