@@ -249,7 +249,7 @@ namespace DynaPlex::Tests {
 			ASSERT_EQ(dist.Expectation(), 10.0);
 			ASSERT_EQ(dist.Variance(), 0.0);
 		}
-
+		
 		// Test Zero Distribution
 		{
 			DynaPlex::VarGroup vg;
@@ -288,17 +288,19 @@ namespace DynaPlex::Tests {
 			ASSERT_NEAR(dist.Variance(), expectedVariance, 0.00001);
 		}
 		// Test Adan distribution
-		{
+		 {
 			DynaPlex::VarGroup vg;
 			vg.Add("type", "adan");
 			vg.Add("mean", 3.0);
-			vg.Add("stdev", 3.0);
+			vg.Add("stdev", sqrt(3.0));
 
 			DiscreteDist dist(vg);
-
+			double exp = dist.Expectation();
 			ASSERT_NEAR(dist.Expectation(), 3.0, 0.00001);
 			ASSERT_NEAR(dist.StandardDeviation(), 3.0, 0.00001);
 		}
+		
+		
 		// Test Custom Distribution
 		{
 			DynaPlex::VarGroup vg;

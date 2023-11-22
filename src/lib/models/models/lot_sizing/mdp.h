@@ -16,9 +16,9 @@ namespace DynaPlex::Models {
 			double  discount_factor;
 
 			//Other MDP variables:
-			double penaltyCost, holdingCost, setupCost, initialForecast, initialSigma;
+			double penaltyCost, holdingCost, setupCost, initialForecast, initialSigma, smoothingParameter;
 			int64_t setupTime, capacity, nrProducts;
-			DynaPlex::DiscreteDist demand_dist;
+			static std::vector<int64_t> ActionsList;
 	
 			//A state is a struct (or class) that represents state information for the MDP:
 			struct State {
@@ -29,12 +29,12 @@ namespace DynaPlex::Models {
 				DynaPlex::StateCategory cat;
 
 				//Other members depend on the MDP:
-				Queue<int64_t> inventory_level;
-				Queue<double> forecasted_demand;
-				Queue<double> forecasted_deviation;
+				std::vector<int64_t> inventory_level;
+				std::vector<double> forecasted_demand;
+				std::vector<double> forecasted_deviation;
 				int64_t product_ready;
 				int64_t used_capacity;
-				Queue<int64_t> production_quantity;
+				std::vector<int64_t> production_quantity;
 				
 				//declaration; for definition see mdp.cpp:
 				DynaPlex::VarGroup ToVarGroup() const;
@@ -48,14 +48,14 @@ namespace DynaPlex::Models {
 			// (typically not needed) to also add:
 			// -	Event GetEvent(const VarGroup&) const;  (on MDP)
 			// -    To expose DynaPlex::VarGroup ToVarGroup() const		  
-			using Event = int64_t;
+			using Event = std::vector<int64_t>;
 
 
 			//Remainder of the DynaPlex API:
 			double ModifyStateWithAction(State&, int64_t action) const;
 			double ModifyStateWithEvent(State&,const Event&) const;
-			Event GetEvent(DynaPlex::RNG&) const;		
-			std::vector<std::tuple<Event, double>> EventProbabilities() const;
+			Event GetEvent(const State&, DynaPlex::RNG&) const;		
+			//std::vector<std::tuple<Event, double>> EventProbabilities() const; deleted as I do not need this
 			DynaPlex::VarGroup GetStaticInfo() const;			
 			DynaPlex::StateCategory GetStateCategory(const State&) const;			
 			bool IsAllowedAction(const State&, int64_t action) const;			

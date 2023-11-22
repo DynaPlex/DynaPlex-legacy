@@ -4,6 +4,7 @@
 namespace DynaPlex::Models {
 	namespace lot_sizing /*keep this in line with id below and with namespace name in header*/
 	{
+		std::vector<int64_t> MDP::ActionsList;
 		VarGroup MDP::GetStaticInfo() const
 		{
 			VarGroup vars;		
@@ -19,14 +20,13 @@ namespace DynaPlex::Models {
 
 		double MDP::ModifyStateWithAction(State& state, int64_t action) const
 		{
+			// costs of setting up  production should be returned
 			if (!IsAllowedAction(state, action))
 			{				
 				throw DynaPlex::Error("Lot sizing: action not allowed: state.used_capacity: " + std::to_string(state.used_capacity) + 
 					"  available capacity: " + std::to_string(capacity) + "  state.product_ready: " + std::to_string(state.product_ready) +
 					"  action: " + std::to_string(action));
 			}
-			state.state_vector.push_back(action);
-			state.total_inv += action;
 			state.cat = StateCategory::AwaitEvent();
 			return 0.0;
 		}
@@ -39,46 +39,94 @@ namespace DynaPlex::Models {
 			config.Get("setupTime", setupTime);
 			config.Get("capacity", capacity);
 			config.Get("nrProducts", nrProducts);
-			config.Get("demand_dist",demand_dist);
+			config.Get("initial_mean", initialForecast);
+			config.Get("initial_deviation", initialSigma);
+			config.Get("smoothingParameter", smoothingParameter);
 			
 			//providing discount_factor is optional. 
 			if (config.HasKey("discount_factor"))
 				config.Get("discount_factor", discount_factor);
 			else
 				discount_factor = 1.0;
-			
+
+			//Creating the list of actions that serves as a lookup table
+			for (int i = 0; i <= nrProducts; i++)
+			{
+				ActionsList.push_back(i);
+			}
+			for (int j = 1; j <= capacity; )
+			{
+				ActionsList.push_back(j);
+				if (j < 20) {
+					j += 1;
+				}
+				else if (j < 30) {
+					j += 2;
+				}
+				else if (j < 50) {
+					j += 5;
+				}
+				else if (j < 100) {
+					j += 10;
+				}
+				else if (j < 200) {
+					j += 20;
+				}
+				else {
+					j += 100;
+				}
+			}
 		}
 
 
 		MDP::Event MDP::GetEvent(const State& state, RNG& rng) const {
-			// hier moet ik dus opnieuw de demand_dist gaan genereren, met nieuwe mean en stdev die uit de state space komen.
-			return demand_dist.GetSample(rng);
+			// For every product, generating the demand based on adans distribution
+			std::vector<int64_t> demand_vector;
+			for (int product = 0; product < nrProducts; product++) {
+				DynaPlex::VarGroup demandVars;
+				demandVars.Add("type", "adan");
+				demandVars.Add("mean", state.forecasted_demand[product]);
+				demandVars.Add("stdev", state.forecasted_deviation[product]);
+				DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist(demandVars);
+				int64_t demand = demand_dist.GetSample(rng);
+				demand_vector.push_back(demand);
+			}
+			return demand_vector;
 		}
 
-
-		std::vector<std::tuple<MDP::Event, double>> MDP::EventProbabilities() const {
-			return demand_dist.QuantityProbabilities();
-		}
 
 		double MDP::ModifyStateWithEvent(State& state,const MDP::Event& event) const
 		{
-			// to do
-			state.cat= StateCategory::AwaitAction();
+			state.cat = StateCategory::AwaitAction();
+			double reward = 0.0;
+			for (int product = 0; product < nrProducts; product++) {
+				// add production and deduct demand
+				state.inventory_level[product] += state.production_quantity[product] - event[product];
+				
+				// reset production state vector for the new period
+				state.production_quantity[product] = 0;
 
-			auto onHand = state.state_vector.pop_front();//Length is leadtime again.
+				// calculate new demand forecast
+				state.forecasted_deviation[product] = sqrt(smoothingParameter * pow(event[product] - state.forecasted_demand[product], 2) +
+					(1.0 - smoothingParameter) * pow(state.forecasted_deviation[product], 2));
+				state.forecasted_demand[product] = smoothingParameter * event[product] + 
+					(1.0 - smoothingParameter) * state.forecasted_demand[product];
 
-			if (onHand > event)
-			{//There is sufficient inventory. Satisfy order and incur holding costs
-				onHand -= event;
-				state.total_inv -= event;
-				state.state_vector.front() += onHand;
-				return onHand * h;
+				// calculate reward
+				if (state.inventory_level[product] >= 0)
+				{
+					reward += holdingCost * state.inventory_level[product];
+				}
+				else
+				{
+					reward += penaltyCost * (-state.inventory_level[product]);
+				}
 			}
-			else
-			{
-				state.total_inv -= onHand;
-				return (event - onHand) * p;
-			}
+
+			// reset used_capacity for the new period
+			state.used_capacity = 0;
+
+			return reward;
 		}
 
 		void MDP::GetFeatures(const State& state, DynaPlex::Features& features) const {
@@ -96,30 +144,39 @@ namespace DynaPlex::Models {
 		}
 
 		bool MDP::IsAllowedAction(const State& state, int64_t action) const {
-			// to do
-			return ((state.total_inv + action) <= MaxSystemInv && action <= MaxOrderSize) 
-				   || action == 0;
+			// If state category = await product selection, then an action is only allowed if the product has not been produced yet
+			if (GetStateCategory(state) == StateCategory::AwaitAction()) {
+				if (state.production_quantity[action] == 0) {
+					return true;
+				}
+				else {
+					return false;
+				}
+			}
+
+			// to do: If state category = await quantity decision, then an action is only allowed if it fits in the remaining capacity
+			// if not multiple state categories look at implementation in old dynaplex
 		}
 
 		MDP::State MDP::GetInitialState() const
 		{
-			auto inventory = Queue<int64_t>{};
+			auto inventory = std::vector<int64_t>{};
 			inventory.reserve(nrProducts);
 
-			auto forecast_demand = Queue<double>{};
+			auto forecast_demand = std::vector<double>{};
 			forecast_demand.reserve(nrProducts);
 
-			auto forecast_sigma = Queue<double>{};
+			auto forecast_sigma = std::vector<double>{};
 			forecast_sigma.reserve(nrProducts);
 
-			auto production = Queue<int64_t>{};
+			auto production = std::vector<int64_t>{};
 			production.reserve(nrProducts);
 			
 			for (size_t i = 0; i < nrProducts; i++)
 			{
 				inventory.push_back(0); 
-				forecast_demand.push_back(0);
-				forecast_sigma.push_back(0);
+				forecast_demand.push_back(initialForecast);
+				forecast_sigma.push_back(initialSigma);
 				production.push_back(0);
 			}
 			State state{};
@@ -141,10 +198,10 @@ namespace DynaPlex::Models {
 			vars.Get("cat", state.cat);
 			vars.Get("inventory_level", state.inventory_level);
 			vars.Get("forecasted_demand", state.forecasted_demand);
-			vars.Get("state.forecasted_deviation", state.forecasted_deviation);
-			vars.Get("state.product_ready", state.product_ready);
-			vars.Get("state.used_capacity", state.used_capacity);
-			vars.Get("state.production_quantity", state.production_quantity);
+			vars.Get("forecasted_deviation", state.forecasted_deviation);
+			vars.Get("product_ready", state.product_ready);
+			vars.Get("used_capacity", state.used_capacity);
+			vars.Get("production_quantity", state.production_quantity);
 			return state;
 		}
 		DynaPlex::VarGroup MDP::State::ToVarGroup() const
@@ -153,10 +210,10 @@ namespace DynaPlex::Models {
 			vars.Add("cat", cat);
 			vars.Add("inventory_level", inventory_level);
 			vars.Add("forecasted_demand", forecasted_demand);
-			vars.Add("state.forecasted_deviation", forecasted_deviation);
-			vars.Add("state.product_ready", product_ready);
-			vars.Add("state.used_capacity", used_capacity);
-			vars.Add("state.production_quantity", production_quantity);
+			vars.Add("forecasted_deviation", forecasted_deviation);
+			vars.Add("product_ready", product_ready);
+			vars.Add("used_capacity", used_capacity);
+			vars.Add("production_quantity", production_quantity);
 			return vars;
 		}
 

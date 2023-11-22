@@ -65,6 +65,7 @@ namespace DynaPlex
 			double mean, stdev;
 			vars.Get("mean", mean);
 			vars.Get("stdev", stdev);
+			std::cout << "Trying to fit adan distribution" << std::endl;
 			*this = GetAdanDist(mean, stdev);
 		}
 		case DistType::ZERO:
@@ -314,10 +315,11 @@ namespace DynaPlex
 
 		double term = std::exp(-mean);
 		double sum = term;
-
+		
 		pmf.push_back(term);
 
 		for (int k = 1; k <= kMaxIterations; ++k) {
+			std::cout << std::to_string(term) << "-";
 			term *= mean / k;
 			sum += term;
 			pmf.push_back(term);
@@ -491,7 +493,7 @@ namespace DynaPlex
 
 			if (std::abs(a) < 1e-3) // Poisson distribution
 			{
-				//std::cout << "will start calculating for Poisson distribution, a = " << a << '\n';
+				std::cout << "will start calculating for Poisson distribution, a = " << a << '\n';
 				adan_pmf = DiscreteDist::GetPoissonAdanPMF(mean);
 			}
 			else if (a < 0) // Binomial mixture distribution
@@ -554,7 +556,7 @@ namespace DynaPlex
 			std::cout << "No feasible non-negative integer distribution";
 		}
 
-		return DiscreteDist::GetCustomDist(adan_pmf, 0);
+		return GetCustomDist(adan_pmf, 0);
 	}
 	DiscreteDist DiscreteDist::GetZeroDist()
 	{
@@ -602,7 +604,7 @@ namespace DynaPlex
 	{
 		if (!IsProbMassFunction(pmf))
 		{
-			throw DynaPlex::Error("Input vector is not a probability mass function.");
+			throw DynaPlex::Error("Input vector is not a probability mass function, custom.");
 		}
 		return DiscreteDist(pmf, offset);
 	}
@@ -611,7 +613,7 @@ namespace DynaPlex
 	{
 		if (!IsProbMassFunction(pmf))
 		{
-			throw DynaPlex::Error("Input vector is not a probability mass function.");
+			throw DynaPlex::Error("Input vector is not a probability mass function, custom");
 		}
 		return DiscreteDist(std::move(pmf), offset);
 	}
@@ -669,7 +671,7 @@ namespace DynaPlex
 		}
 		if (!IsProbMassFunction(probVec))
 		{
-			throw DynaPlex::Error("Input vector is not a probability mass function.");
+			throw DynaPlex::Error("Input vector is not a probability mass function, geometric.");
 		}
 		return DiscreteDist(std::move(probVec), 0);
 
@@ -688,6 +690,7 @@ namespace DynaPlex
 		double expectation = 0.0;
 		for (const auto& [qty,prob] : *this) {
 			expectation += qty * prob;
+			std::cout << std::to_string(qty) << "-" << std::to_string(prob) << std::endl;
 		}
 		return expectation;
 	}

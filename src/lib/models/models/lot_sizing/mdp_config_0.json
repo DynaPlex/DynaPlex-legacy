@@ -14,9 +14,7 @@
   "capacity": 10,
   "nrProducts;": 3,
   "discount_factor": 1.0,
-  "demand_dist": {
-    "type": "adan",
-    "mean": 3.0,
-    "stdev": 3.0
-  }
+  "initial_mean": 3.0,
+  "initial_deviation": 3.0,
+  "smoothingParameter":  0.05
 }
