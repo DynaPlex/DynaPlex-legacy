@@ -24,10 +24,10 @@ int main() {
 
 	for (auto& vargroup : trace)
 	{
-		std::cout << vargroup.Dump(1) << std::endl;
+		//std::cout << vargroup.Dump(1) << std::endl;
 	}
 
-	return 0;
+	//return 0;
 
 	DynaPlex::VarGroup nn_training{
 		{"early_stopping_patience",15},
@@ -47,7 +47,7 @@ int main() {
 		{"N",4000},//number of samples
 		{"num_gens",num_gens},//number of neural network generations.
 		{"M",1000},//rollouts per action, default is 1000. 
-		{"H",40 },//horizon, i.e. number of steps for each rollout.
+		{"H",10 },//horizon, i.e. number of steps for each rollout.
 		{"nn_architecture",nn_architecture},
 		{"nn_training",nn_training},
 		{"enable_sequential_halving",true},

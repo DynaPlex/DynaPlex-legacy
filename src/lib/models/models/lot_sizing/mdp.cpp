@@ -161,7 +161,11 @@ namespace DynaPlex::Models {
 			// For every product, generating the demand based on adans distribution
 			std::vector<int64_t> demand_vector;
 			for (int product = 0; product < nrProducts; product++) {		
-				DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetAdanDist(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation);
+			
+				
+				//	DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetAdanDist(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation);
+				
+				DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetPoissonDist(state.SKUs[product].forecasted_demand);
 				int64_t demand = demand_dist.GetSample(rng);
 				demand_vector.push_back(demand);
 			}
