@@ -288,7 +288,7 @@ namespace DynaPlex::Tests {
 			ASSERT_NEAR(dist.Variance(), expectedVariance, 0.00001);
 		}
 		// Test Adan distribution
-		 {
+		 { // poisson
 			DynaPlex::VarGroup vg;
 			vg.Add("type", "adan");
 			vg.Add("mean", 3.0);
@@ -297,8 +297,67 @@ namespace DynaPlex::Tests {
 			DiscreteDist dist(vg);
 			double exp = dist.Expectation();
 			ASSERT_NEAR(dist.Expectation(), 3.0, 0.00001);
-			ASSERT_NEAR(dist.StandardDeviation(), 3.0, 0.00001);
+			ASSERT_NEAR(dist.StandardDeviation(), sqrt(3.0), 0.00001);
 		}
+		 { // experiment start setting, geometric
+			 DynaPlex::VarGroup vg;
+			 vg.Add("type", "adan");
+			 vg.Add("mean", 0.2);
+			 vg.Add("stdev", 0.8);
+
+			 DiscreteDist dist(vg);
+			 double exp = dist.Expectation();
+			 ASSERT_NEAR(dist.Expectation(), 0.2, 0.00001);
+			 ASSERT_NEAR(dist.StandardDeviation(), 0.8, 0.00001);
+		 }
+
+		 { // experiment setting, geometric
+			 DynaPlex::VarGroup vg;
+			 vg.Add("type", "adan");
+			 vg.Add("mean", 0.5);
+			 vg.Add("stdev", 2.0);
+
+			 DiscreteDist dist(vg);
+			 double exp = dist.Expectation();
+			 ASSERT_NEAR(dist.Expectation(), 0.5, 0.00001);
+			 ASSERT_NEAR(dist.StandardDeviation(), 2.0, 0.00001);
+		 }
+
+		 { // binomial mix
+			 DynaPlex::VarGroup vg;
+			 vg.Add("type", "adan");
+			 vg.Add("mean", 5.0);
+			 vg.Add("stdev", 2.0);
+
+			 DiscreteDist dist(vg);
+			 double exp = dist.Expectation();
+			 ASSERT_NEAR(dist.Expectation(), 5.0, 0.00001);
+			 ASSERT_NEAR(dist.StandardDeviation(), 2.0, 0.00001);
+		 }
+
+		 { // negative binomial
+			 DynaPlex::VarGroup vg;
+			 vg.Add("type", "adan");
+			 vg.Add("mean", 5.0);
+			 vg.Add("stdev", 4.0);
+
+			 DiscreteDist dist(vg);
+			 double exp = dist.Expectation();
+			 ASSERT_NEAR(dist.Expectation(), 5.0, 0.00001);
+			 ASSERT_NEAR(dist.StandardDeviation(), 4.0, 0.00001);
+		 }
+
+		 { // high mean geometric
+			 DynaPlex::VarGroup vg;
+			 vg.Add("type", "adan");
+			 vg.Add("mean", 5.0);
+			 vg.Add("stdev", 10.0);
+
+			 DiscreteDist dist(vg);
+			 double exp = dist.Expectation();
+			 ASSERT_NEAR(dist.Expectation(), 5.0, 0.00001);
+			 ASSERT_NEAR(dist.StandardDeviation(), 10.0, 0.0001);
+		 }
 		
 		
 		// Test Custom Distribution

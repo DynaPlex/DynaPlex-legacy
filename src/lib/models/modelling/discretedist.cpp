@@ -65,8 +65,8 @@ namespace DynaPlex
 			double mean, stdev;
 			vars.Get("mean", mean);
 			vars.Get("stdev", stdev);
-			std::cout << "Trying to fit adan distribution" << std::endl;
 			*this = GetAdanDist(mean, stdev);
+			break;
 		}
 		case DistType::ZERO:
 		{
@@ -319,7 +319,6 @@ namespace DynaPlex
 		pmf.push_back(term);
 
 		for (int k = 1; k <= kMaxIterations; ++k) {
-			std::cout << std::to_string(term) << "-";
 			term *= mean / k;
 			sum += term;
 			pmf.push_back(term);
@@ -381,7 +380,7 @@ namespace DynaPlex
 		size_t unchangedSteps = 0;
 		const size_t maxUnchangedSteps = 100;
 		//std::cout << "k: " << k << ", p: " << p << "\n";
-		while (sum < 0.99 - epsilon) {
+		while (sum < 1.0 - epsilon) {
 			double result = DiscreteDist::GetNegativeBinomialCoefficient(k, initialCoefficient, i);
 			initialCoefficient = result;
 			double negativeBinomialProb = initialCoefficient * std::pow(p, k) * std::pow(1 - p, i);
@@ -420,7 +419,7 @@ namespace DynaPlex
 		double sum = 0.0;
 		double epsilon = 1e-8;
 		size_t i = 0;
-		while (sum < 0.99 - epsilon) {
+		while (sum < 1.0 - epsilon) {
 			double geometricProb = (1 - p) * std::pow(p, i);
 			sum += geometricProb;
 			pmf.push_back(geometricProb);
@@ -493,7 +492,7 @@ namespace DynaPlex
 
 			if (std::abs(a) < 1e-3) // Poisson distribution
 			{
-				std::cout << "will start calculating for Poisson distribution, a = " << a << '\n';
+				//std::cout << "will start calculating for Poisson distribution, a = " << a << '\n';
 				adan_pmf = DiscreteDist::GetPoissonAdanPMF(mean);
 			}
 			else if (a < 0) // Binomial mixture distribution
@@ -555,8 +554,10 @@ namespace DynaPlex
 		{
 			std::cout << "No feasible non-negative integer distribution";
 		}
-
-		return GetCustomDist(adan_pmf, 0);
+		/*for (int i = 0; i < adan_pmf.size(); i++) {
+			std::cout << "i - " << std::to_string(adan_pmf[i]) << std::endl;
+		}*/
+		return DiscreteDist(adan_pmf, 0);
 	}
 	DiscreteDist DiscreteDist::GetZeroDist()
 	{
@@ -690,7 +691,7 @@ namespace DynaPlex
 		double expectation = 0.0;
 		for (const auto& [qty,prob] : *this) {
 			expectation += qty * prob;
-			std::cout << std::to_string(qty) << "-" << std::to_string(prob) << std::endl;
+			//std::cout << std::to_string(qty) << "-" << std::to_string(prob) << std::endl;
 		}
 		return expectation;
 	}
