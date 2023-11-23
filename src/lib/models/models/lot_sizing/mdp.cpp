@@ -226,15 +226,12 @@ namespace DynaPlex::Models {
 			prod_ready.AddSKUToFeatures(features);
 		
 			for (size_t i = 0; i < state.SKUs.size(); i++)
-			{
-				if (i != state.product_currently_set_up) {
-					state.SKUs[i].AddSKUToFeatures(features);
-				}
+			{//Add all features again. 
+				state.SKUs[i].AddSKUToFeatures(features);
 			}
 
 
 			features.Add(state.used_capacity);
-			features.Add(state.product_currently_set_up);
 			
 		}
 		
