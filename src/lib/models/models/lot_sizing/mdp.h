@@ -27,6 +27,14 @@ namespace DynaPlex::Models {
 				int64_t inventory_level;
 				int64_t production_quantity;
 
+				void AddSKUToFeatures(DynaPlex::Features& feats) const
+				{
+					feats.Add(forecasted_demand);
+					feats.Add(forecasted_deviation);
+					feats.Add(inventory_level);
+					feats.Add(production_quantity);
+				}
+
 				DynaPlex::VarGroup ToVarGroup() const {
 					DynaPlex::VarGroup vars;
 					vars.Add("sku_number", sku_number);
@@ -63,7 +71,7 @@ namespace DynaPlex::Models {
 
 				std::vector<SKU> SKUs;
 
-				int64_t product_ready;
+				int64_t product_currently_set_up;
 				int64_t used_capacity;
 				
 				//declaration; for definition see mdp.cpp:

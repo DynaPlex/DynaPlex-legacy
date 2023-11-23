@@ -60,7 +60,7 @@ namespace DynaPlex::Models {
 			if (!IsAllowedAction(state, action))
 			{				
 				throw DynaPlex::Error("Lot sizing: action not allowed: state.used_capacity: " + std::to_string(state.used_capacity) + 
-					"  available capacity: " + std::to_string(capacity) + "  state.product_ready: " + std::to_string(state.product_ready) +
+					"  available capacity: " + std::to_string(capacity) + "  state.product_currently_set_up: " + std::to_string(state.product_currently_set_up) +
 					"  action: " + std::to_string(action));
 			}
 			auto& [type, index] = actions[action];
@@ -71,7 +71,7 @@ namespace DynaPlex::Models {
 				state.cat = StateCategory::AwaitEvent();
 				return 0.0;
 			case ActionType::ProductSelection:
-				state.product_ready = index;
+				state.product_currently_set_up = index;
 				state.used_capacity += setupTime;
 				if (state.used_capacity >= capacity)
 					state.cat = StateCategory::AwaitEvent();
@@ -84,14 +84,14 @@ namespace DynaPlex::Models {
 				auto remaining = capacity - state.used_capacity;
 				if (index < remaining)
 				{
-					state.SKUs[state.product_ready].production_quantity = index;
+					state.SKUs[state.product_currently_set_up].production_quantity = index;
 					//next up is product selection;
 					state.cat = StateCategory::AwaitAction(0);
 					state.used_capacity += index;			
 				}
 				else
 				{
-					state.SKUs[state.product_ready].production_quantity = remaining;
+					state.SKUs[state.product_currently_set_up].production_quantity = remaining;
 					state.cat = StateCategory::AwaitEvent();
 					state.used_capacity += remaining;
 				}
@@ -216,10 +216,22 @@ namespace DynaPlex::Models {
 		}
 
 		void MDP::GetFeatures(const State& state, DynaPlex::Features& features) const {
+			auto& prod_ready = state.SKUs[state.product_currently_set_up];
+			if (prod_ready.sku_number != state.product_currently_set_up)
+				throw DynaPlex::Error("lot_sizing : GetFeatures - issue in logic");
+			prod_ready.AddSKUToFeatures(features);
+		
+			for (size_t i = 0; i < state.SKUs.size(); i++)
+			{
+				if (i != state.product_currently_set_up) {
+					state.SKUs[i].AddSKUToFeatures(features);
+				}
+			}
 
-			features.Add(state.product_ready);
+
 			features.Add(state.used_capacity);
-
+			features.Add(state.product_currently_set_up);
+			
 		}
 		
 		DynaPlex::StateCategory MDP::GetStateCategory(const State& state) const
@@ -248,7 +260,7 @@ namespace DynaPlex::Models {
 			}
 			//we start with selecting a product to produce
 			state.cat = StateCategory::AwaitAction(0);
-			state.product_ready = 0;
+			state.product_currently_set_up = 0;
 			state.used_capacity = 0;		
 			return state;
 		}
@@ -258,7 +270,7 @@ namespace DynaPlex::Models {
 		{
 			State state{};
 			vars.Get("cat", state.cat);
-			vars.Get("product_ready", state.product_ready);
+			vars.Get("product_currently_set_up", state.product_currently_set_up);
 			vars.Get("used_capacity", state.used_capacity);
 			vars.Get("SKUs", state.SKUs);
 			return state;
@@ -267,7 +279,7 @@ namespace DynaPlex::Models {
 		{
 			DynaPlex::VarGroup vars;
 			vars.Add("cat", cat);
-			vars.Add("product_ready", product_ready);
+			vars.Add("product_currently_set_up", product_currently_set_up);
 			vars.Add("used_capacity", used_capacity);
 			vars.Add("SKUs", SKUs);
 			return vars;
