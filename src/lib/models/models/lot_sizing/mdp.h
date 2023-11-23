@@ -18,8 +18,37 @@ namespace DynaPlex::Models {
 			//Other MDP variables:
 			double penaltyCost, holdingCost, setupCost, initialForecast, initialSigma, smoothingParameter;
 			int64_t setupTime, capacity, nrProducts;
-			
 
+			struct SKU
+			{
+				int64_t sku_number;
+				double forecasted_demand;
+				double forecasted_deviation;
+				int64_t inventory_level;
+				int64_t production_quantity;
+
+				DynaPlex::VarGroup ToVarGroup() const {
+					DynaPlex::VarGroup vars;
+					vars.Add("sku_number", sku_number);
+					vars.Add("forecasted_demand", forecasted_demand);
+					vars.Add("forecasted_deviation", forecasted_deviation);
+					vars.Add("inventory_level", inventory_level);
+					vars.Add("production_quantity", production_quantity);
+					return vars;
+				}
+				SKU() {}
+
+				explicit SKU(const DynaPlex::VarGroup& vars)
+				{
+					vars.Get("sku_number", sku_number);
+					vars.Get("forecasted_demand", forecasted_demand);
+					vars.Get("forecasted_deviation", forecasted_deviation);
+					vars.Get("inventory_level", inventory_level);
+					vars.Get("production_quantity", production_quantity);
+				}
+				bool operator==(const SKU& other) const = default;
+
+			};
 			
 			std::vector<int64_t> ActionsList;
 	
@@ -31,13 +60,11 @@ namespace DynaPlex::Models {
 				//make GetStateCategory() trivial to implement. 
 				DynaPlex::StateCategory cat;
 
-				//Other members depend on the MDP:
-				std::vector<int64_t> inventory_level;
-				std::vector<double> forecasted_demand;
-				std::vector<double> forecasted_deviation;
+
+				std::vector<SKU> SKUs;
+
 				int64_t product_ready;
 				int64_t used_capacity;
-				std::vector<int64_t> production_quantity;
 				
 				//declaration; for definition see mdp.cpp:
 				DynaPlex::VarGroup ToVarGroup() const;

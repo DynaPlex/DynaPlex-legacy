@@ -35,7 +35,7 @@ namespace DynaPlex::Models {
 				return Current_Decision == 0;
 			case ActionType::ProductSelection:
 				//only if we are currently selecting a product, and if the selected product has not been produced before. 
-				return Current_Decision == 0 && state.production_quantity[index] == 0;
+				return Current_Decision == 0 && state.SKUs[index].production_quantity == 0;
 			case ActionType::QuantitySelection:
 			{
 				if (Current_Decision == 0)
@@ -84,14 +84,14 @@ namespace DynaPlex::Models {
 				auto remaining = capacity - state.used_capacity;
 				if (index < remaining)
 				{
-					state.production_quantity[state.product_ready] = index;
+					state.SKUs[state.product_ready].production_quantity = index;
 					//next up is product selection;
 					state.cat = StateCategory::AwaitAction(0);
 					state.used_capacity += index;			
 				}
 				else
 				{
-					state.production_quantity[state.product_ready] = remaining;
+					state.SKUs[state.product_ready].production_quantity = remaining;
 					state.cat = StateCategory::AwaitEvent();
 					state.used_capacity += remaining;
 				}
@@ -161,7 +161,7 @@ namespace DynaPlex::Models {
 			// For every product, generating the demand based on adans distribution
 			std::vector<int64_t> demand_vector;
 			for (int product = 0; product < nrProducts; product++) {		
-				DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetAdanDist(state.forecasted_demand[product], state.forecasted_deviation[product]);					
+				DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetAdanDist(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation);
 				int64_t demand = demand_dist.GetSample(rng);
 				demand_vector.push_back(demand);
 			}
@@ -172,27 +172,30 @@ namespace DynaPlex::Models {
 		double MDP::ModifyStateWithEvent(State& state,const MDP::Event& event) const
 		{
 			double reward = 0.0;
-			for (int product = 0; product < nrProducts; product++) {
+			for (int product_id = 0; product_id < nrProducts; product_id++) {
 				// add production and deduct demand
-				state.inventory_level[product] += state.production_quantity[product] - event[product];
+				auto& product = state.SKUs[product_id];
+				auto demand = event[product.sku_number];
+				product.inventory_level += product.production_quantity - demand;
 				
 				// reset production state vector for the new period
-				state.production_quantity[product] = 0;
+				product.production_quantity = 0;
 
 				// calculate new demand forecast
-				state.forecasted_deviation[product] = sqrt(smoothingParameter * pow(event[product] - state.forecasted_demand[product], 2) +
-					(1.0 - smoothingParameter) * pow(state.forecasted_deviation[product], 2));
-				state.forecasted_demand[product] = smoothingParameter * event[product] + 
-					(1.0 - smoothingParameter) * state.forecasted_demand[product];
+				product.forecasted_deviation = sqrt (smoothingParameter * pow(demand - product.forecasted_demand, 2) +
+					(1.0 - smoothingParameter) * product.forecasted_deviation * product.forecasted_deviation);
+
+				product.forecasted_demand = smoothingParameter * demand + 
+					(1.0 - smoothingParameter) * product.forecasted_demand;
 
 				// calculate reward
-				if (state.inventory_level[product] >= 0)
+				if (product.inventory_level >= 0)
 				{
-					reward += holdingCost * state.inventory_level[product];
+					reward += holdingCost * product.inventory_level;
 				}
 				else
 				{
-					reward += penaltyCost * (-state.inventory_level[product]);
+					reward += penaltyCost * (-product.inventory_level);
 				}
 			}
 
@@ -213,12 +216,10 @@ namespace DynaPlex::Models {
 		}
 
 		void MDP::GetFeatures(const State& state, DynaPlex::Features& features) const {
-			features.Add(state.inventory_level);
-			features.Add(state.forecasted_demand);
-			features.Add(state.forecasted_deviation);
+
 			features.Add(state.product_ready);
 			features.Add(state.used_capacity);
-			features.Add(state.production_quantity);
+
 		}
 		
 		DynaPlex::StateCategory MDP::GetStateCategory(const State& state) const
@@ -230,36 +231,25 @@ namespace DynaPlex::Models {
 
 		MDP::State MDP::GetInitialState() const
 		{
-			auto inventory = std::vector<int64_t>{};
-			inventory.reserve(nrProducts);
+			State state{};
+			state.SKUs = std::vector<SKU>{};
+			state.SKUs.reserve(nrProducts);
 
-			auto forecast_demand = std::vector<double>{};
-			forecast_demand.reserve(nrProducts);
-
-			auto forecast_sigma = std::vector<double>{};
-			forecast_sigma.reserve(nrProducts);
-
-			auto production = std::vector<int64_t>{};
-			production.reserve(nrProducts);
-			
 			for (size_t i = 0; i < nrProducts; i++)
 			{
-				//to do - think about initialization.
-				inventory.push_back(initialForecast); 
-				forecast_demand.push_back(initialForecast);
-				forecast_sigma.push_back(initialSigma);
-				production.push_back(0);
+				SKU item{};
+				item.sku_number = i;
+				item.forecasted_demand = initialForecast;
+				item.forecasted_deviation = initialSigma;
+				item.production_quantity = 0;
+				item.inventory_level = initialForecast;
+				state.SKUs.push_back(item);
+
 			}
-			State state{};
 			//we start with selecting a product to produce
 			state.cat = StateCategory::AwaitAction(0);
-			state.inventory_level = inventory;
-			state.forecasted_demand = forecast_demand;
-			state.forecasted_deviation = forecast_sigma;
 			state.product_ready = 0;
-			state.used_capacity = 0;
-			state.production_quantity = production;
-
+			state.used_capacity = 0;		
 			return state;
 		}
 
@@ -268,24 +258,18 @@ namespace DynaPlex::Models {
 		{
 			State state{};
 			vars.Get("cat", state.cat);
-			vars.Get("inventory_level", state.inventory_level);
-			vars.Get("forecasted_demand", state.forecasted_demand);
-			vars.Get("forecasted_deviation", state.forecasted_deviation);
 			vars.Get("product_ready", state.product_ready);
 			vars.Get("used_capacity", state.used_capacity);
-			vars.Get("production_quantity", state.production_quantity);
+			vars.Get("SKUs", state.SKUs);
 			return state;
 		}
 		DynaPlex::VarGroup MDP::State::ToVarGroup() const
 		{
 			DynaPlex::VarGroup vars;
 			vars.Add("cat", cat);
-			vars.Add("inventory_level", inventory_level);
-			vars.Add("forecasted_demand", forecasted_demand);
-			vars.Add("forecasted_deviation", forecasted_deviation);
 			vars.Add("product_ready", product_ready);
 			vars.Add("used_capacity", used_capacity);
-			vars.Add("production_quantity", production_quantity);
+			vars.Add("SKUs", SKUs);
 			return vars;
 		}
 

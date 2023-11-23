@@ -29,6 +29,8 @@ comparer = dp.get_comparer(mdp, number_of_trajectories=100, rng_seed=12)
 info = mdp.get_static_info()
 max_system_inv = info['diagnostics']['MaxSystemInv']
 policies = [mdp.get_policy(id="base_stock", base_stock_level=i) for i in range(max_system_inv + 1)]
+
+
 comparison = comparer.compare(policies)
-result = [(item['policy']['base_stock_level'], item['mean']) for item in comparison]
+result = [(item['policy']['base_stock_level'], item['mean'], item['error']) for item in comparison]
 print(result)
