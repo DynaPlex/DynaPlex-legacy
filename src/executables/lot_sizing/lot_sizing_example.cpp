@@ -1,0 +1,87 @@
+﻿#include <iostream>
+#include "dynaplex/dynaplexprovider.h"
+
+using namespace DynaPlex;
+int main() {
+
+	auto& dp = DynaPlexProvider::Get();
+
+
+	auto path_to_json = dp.FilePath({ "mdp_config_examples", "lot_sizing" }, "mdp_config_0.json");
+	//also possible to use a standard configuration file:
+	auto config = VarGroup::LoadFromFile(path_to_json);
+
+	DynaPlex::MDP mdp = dp.GetMDP(config);
+
+
+
+	
+	auto policy = mdp->GetPolicy("random");
+
+
+	auto demonstrator = dp.GetDemonstrator({ {"max_event_count",5} });
+	auto trace = demonstrator.GetTrace(mdp,policy);
+
+	for (auto& vargroup : trace)
+	{
+		std::cout << vargroup.Dump(1) << std::endl;
+	}
+
+	return 0;
+
+	DynaPlex::VarGroup nn_training{
+		{"early_stopping_patience",15},
+		{"mini_batch_size", 64},
+		{"max_training_epochs", 1000},
+		{"train_based_on_probs", false}
+	};
+
+	DynaPlex::VarGroup nn_architecture{
+		{"type","mlp"},//mlp - multi-layer-perceptron. 
+		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{64}}//Note: Input/output layer sizes are determined by MDP. 
+	};
+	int64_t num_gens=1;
+
+	DynaPlex::VarGroup dcl_config{
+		//use defaults everywhere. 
+		{"N",4000},//number of samples
+		{"num_gens",num_gens},//number of neural network generations.
+		{"M",1000},//rollouts per action, default is 1000. 
+		{"H",40 },//horizon, i.e. number of steps for each rollout.
+		{"nn_architecture",nn_architecture},
+		{"nn_training",nn_training},
+		{"enable_sequential_halving",true},
+		{"retrain_lastgen_only",false},
+		{"resume_gen",0}
+	};
+
+	try
+	{
+
+		//Create a trainer for the mdp, with appropriate configuratoin. 
+		auto dcl = dp.GetDCL(mdp, policy, dcl_config);
+		//this trains the policy, and saves it to disk.
+		dcl.TrainPolicy();
+		//using a dcl instance that has same parameterization (i.e. same config, same mdp), we may recover the trained polciies.
+
+		//This gets the policy that was trained last:
+		//auto policy = dcl.GetPolicy();
+		//This gets policy with specific index:
+		//auto first = dcl.GetPolicy(1);
+		//This gets all trained policy, as well as the initial policy, in a vector:
+		auto policies = dcl.GetPolicies();
+
+		//Compare the various trained policies:
+		auto comparer = dp.GetPolicyComparer(mdp);
+		auto comparison = comparer.Compare(policies);
+		for (auto& VarGroup : comparison)
+		{
+			std::cout << VarGroup.Dump() << std::endl;
+		}
+	}
+	catch (const std::exception& e)
+	{
+		std::cout << "exception: " << e.what() << std::endl;
+	}
+	return 0;
+}

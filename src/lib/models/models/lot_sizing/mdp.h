@@ -18,7 +18,10 @@ namespace DynaPlex::Models {
 			//Other MDP variables:
 			double penaltyCost, holdingCost, setupCost, initialForecast, initialSigma, smoothingParameter;
 			int64_t setupTime, capacity, nrProducts;
-			static std::vector<int64_t> ActionsList;
+			
+
+			
+			std::vector<int64_t> ActionsList;
 	
 			//A state is a struct (or class) that represents state information for the MDP:
 			struct State {
@@ -42,6 +45,20 @@ namespace DynaPlex::Models {
 				bool operator==(const State& other) const = default;
 
 			};
+			enum class ActionType :int64_t {
+				ProductSelection,
+				Pass,
+				QuantitySelection
+			};
+
+
+			struct ActionClass {
+				ActionType type;
+				int64_t number;
+			};
+
+
+			std::vector<ActionClass> actions;
 
 			//This may be changed as needed, e.g. into struct Event, as struct State above. 
 			//When defining a custom event struct (instead of a primitive like int64_t), it is _optional_

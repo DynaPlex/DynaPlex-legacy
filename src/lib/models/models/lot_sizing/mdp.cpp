@@ -4,11 +4,11 @@
 namespace DynaPlex::Models {
 	namespace lot_sizing /*keep this in line with id below and with namespace name in header*/
 	{
-		std::vector<int64_t> MDP::ActionsList;
 		VarGroup MDP::GetStaticInfo() const
 		{
 			VarGroup vars;		
-			vars.Add("valid_actions", nrProducts * (capacity * 1));
+			int64_t valid_actions = actions.size();
+			vars.Add("valid_actions",  valid_actions);
 			
 			vars.Add("discount_factor", discount_factor);
 
@@ -16,6 +16,42 @@ namespace DynaPlex::Models {
 			//not used by dynaplex framework itself.
 			
 			return vars;
+		}
+
+		bool MDP::IsAllowedAction(const State& state, int64_t action) const {
+			// If state category = await product selection, then an action is only allowed if the product has not been produced yet
+			if (action > actions.size())
+			{
+				throw DynaPlex::Error("lot_sizing :: invalid action");
+			}
+			auto& [type, index] = actions[action];
+
+			auto Current_Decision = state.cat.Index();
+			// 0  : product_selection
+			// 1  : quantity_selection
+			switch (type)
+			{
+			case ActionType::Pass:
+				return Current_Decision == 0;
+			case ActionType::ProductSelection:
+				//only if we are currently selecting a product, and if the selected product has not been produced before. 
+				return Current_Decision == 0 && state.production_quantity[index] == 0;
+			case ActionType::QuantitySelection:
+			{
+				if (Current_Decision == 0)
+					return false;
+				if (index == 1)
+					return true;
+				//if index != 1, then this means that the current action must have a predecessor action. 
+				auto& [pred_type, pred_index] = actions[action - 1];
+				if (pred_type != ActionType::QuantitySelection)
+					throw  DynaPlex::Error("lot_sizing :: logic error in IsAllowedAction");
+				auto remaining = capacity - state.used_capacity;
+				return pred_index < remaining;
+			}
+			default:
+				throw DynaPlex::Error("lot_sizing :: invalid type in IsAllowedAction");
+			}
 		}
 
 		double MDP::ModifyStateWithAction(State& state, int64_t action) const
@@ -27,7 +63,45 @@ namespace DynaPlex::Models {
 					"  available capacity: " + std::to_string(capacity) + "  state.product_ready: " + std::to_string(state.product_ready) +
 					"  action: " + std::to_string(action));
 			}
-			state.cat = StateCategory::AwaitEvent();
+			auto& [type, index] = actions[action];
+
+			switch (type)
+			{
+			case ActionType::Pass:
+				state.cat = StateCategory::AwaitEvent();
+				return 0.0;
+			case ActionType::ProductSelection:
+				state.product_ready = index;
+				state.used_capacity += setupTime;
+				if (state.used_capacity >= capacity)
+					state.cat = StateCategory::AwaitEvent();
+				else
+					//next is quantity selection:
+					state.cat = StateCategory::AwaitAction(1);
+				return setupCost;
+			case ActionType::QuantitySelection:
+			{
+				auto remaining = capacity - state.used_capacity;
+				if (index < remaining)
+				{
+					state.production_quantity[state.product_ready] = index;
+					//next up is product selection;
+					state.cat = StateCategory::AwaitAction(0);
+					state.used_capacity += index;			
+				}
+				else
+				{
+					state.production_quantity[state.product_ready] = remaining;
+					state.cat = StateCategory::AwaitEvent();
+					state.used_capacity += remaining;
+				}
+				return 0.0;
+			}
+			default:
+				throw DynaPlex::Error("lot_sizing :: invalid type in IsAllowedAction");
+			}
+
+
 			return 0.0;
 		}
 
@@ -43,20 +117,22 @@ namespace DynaPlex::Models {
 			config.Get("initial_deviation", initialSigma);
 			config.Get("smoothingParameter", smoothingParameter);
 			
-			//providing discount_factor is optional. 
-			if (config.HasKey("discount_factor"))
-				config.Get("discount_factor", discount_factor);
-			else
-				discount_factor = 1.0;
+			config.GetOrDefault("discount_factor", discount_factor, 1.0);
+			
 
 			//Creating the list of actions that serves as a lookup table
-			for (int i = 0; i <= nrProducts; i++)
+			for (int i = 0; i < nrProducts; i++)
 			{
+				actions.push_back({ActionType::ProductSelection,i});
 				ActionsList.push_back(i);
 			}
+			//the pass action:
+			actions.push_back({ ActionType::Pass,0 });
+
 			for (int j = 1; j <= capacity; )
 			{
 				ActionsList.push_back(j);
+				actions.push_back({ ActionType::QuantitySelection,j });
 				if (j < 20) {
 					j += 1;
 				}
@@ -76,18 +152,16 @@ namespace DynaPlex::Models {
 					j += 100;
 				}
 			}
+
+
 		}
 
 
 		MDP::Event MDP::GetEvent(const State& state, RNG& rng) const {
 			// For every product, generating the demand based on adans distribution
 			std::vector<int64_t> demand_vector;
-			for (int product = 0; product < nrProducts; product++) {
-				DynaPlex::VarGroup demandVars;
-				demandVars.Add("type", "adan");
-				demandVars.Add("mean", state.forecasted_demand[product]);
-				demandVars.Add("stdev", state.forecasted_deviation[product]);
-				DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist(demandVars);
+			for (int product = 0; product < nrProducts; product++) {		
+				DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetAdanDist(state.forecasted_demand[product], state.forecasted_deviation[product]);					
 				int64_t demand = demand_dist.GetSample(rng);
 				demand_vector.push_back(demand);
 			}
@@ -97,7 +171,6 @@ namespace DynaPlex::Models {
 
 		double MDP::ModifyStateWithEvent(State& state,const MDP::Event& event) const
 		{
-			state.cat = StateCategory::AwaitAction();
 			double reward = 0.0;
 			for (int product = 0; product < nrProducts; product++) {
 				// add production and deduct demand
@@ -124,8 +197,18 @@ namespace DynaPlex::Models {
 			}
 
 			// reset used_capacity for the new period
-			state.used_capacity = 0;
 
+			if (state.used_capacity > capacity)
+			{
+				state.used_capacity -= capacity;
+			}
+			else
+			{
+				state.used_capacity = 0;
+			}
+
+			//Next is product selection. 
+			state.cat = StateCategory::AwaitAction(0);
 			return reward;
 		}
 
@@ -143,20 +226,7 @@ namespace DynaPlex::Models {
 			return state.cat;
 		}
 
-		bool MDP::IsAllowedAction(const State& state, int64_t action) const {
-			// If state category = await product selection, then an action is only allowed if the product has not been produced yet
-			if (GetStateCategory(state) == StateCategory::AwaitAction()) {
-				if (state.production_quantity[action] == 0) {
-					return true;
-				}
-				else {
-					return false;
-				}
-			}
-
-			// to do: If state category = await quantity decision, then an action is only allowed if it fits in the remaining capacity
-			// if not multiple state categories look at implementation in old dynaplex
-		}
+		
 
 		MDP::State MDP::GetInitialState() const
 		{
@@ -174,13 +244,15 @@ namespace DynaPlex::Models {
 			
 			for (size_t i = 0; i < nrProducts; i++)
 			{
-				inventory.push_back(0); 
+				//to do - think about initialization.
+				inventory.push_back(initialForecast); 
 				forecast_demand.push_back(initialForecast);
 				forecast_sigma.push_back(initialSigma);
 				production.push_back(0);
 			}
 			State state{};
-			state.cat = StateCategory::AwaitAction();
+			//we start with selecting a product to produce
+			state.cat = StateCategory::AwaitAction(0);
 			state.inventory_level = inventory;
 			state.forecasted_demand = forecast_demand;
 			state.forecasted_deviation = forecast_sigma;
