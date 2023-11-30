@@ -16,5 +16,8 @@
   "discount_factor": 1.0,
   "initial_mean": 2.0,
   "initial_deviation": 1.0,
-  "smoothingParameter":  0.05
+  "smoothingParameter": 0.05,
+  "inventoryThresholdAMBS": 1.0,
+  "backorderThresholdAMBS": 0.5,
+  "setupThresholdAMBS": 1
 }

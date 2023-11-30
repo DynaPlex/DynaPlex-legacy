@@ -1,5 +1,6 @@
 #include "mdp.h"
 #include "dynaplex/erasure/mdpregistrar.h"
+#include "policies.h"
 
 namespace DynaPlex::Models {
 	namespace lot_sizing /*keep this in line with id below and with namespace name in header*/
@@ -116,6 +117,9 @@ namespace DynaPlex::Models {
 			config.Get("initial_mean", initialForecast);
 			config.Get("initial_deviation", initialSigma);
 			config.Get("smoothingParameter", smoothingParameter);
+			config.Get("inventoryThresholdAMBS", inventoryThresholdAMBS);
+			config.Get("backorderThresholdAMBS", backorderThresholdAMBS);
+			config.Get("setupThresholdAMBS", setupThresholdAMBS);
 			
 			config.GetOrDefault("discount_factor", discount_factor, 1.0);
 			
@@ -230,7 +234,6 @@ namespace DynaPlex::Models {
 				state.SKUs[i].AddSKUToFeatures(features);
 			}
 
-
 			features.Add(state.used_capacity);
 			
 		}
@@ -257,14 +260,19 @@ namespace DynaPlex::Models {
 				item.production_quantity = 0;
 				item.inventory_level = initialForecast;
 				state.SKUs.push_back(item);
-
 			}
 			//we start with selecting a product to produce
 			state.cat = StateCategory::AwaitAction(0);
 			state.product_currently_set_up = 0;
-			state.used_capacity = 0;		
+			state.used_capacity = 0;
+			std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
+			state.production_plan_AMBS = std::get<0>(AMBSPlan);
+			state.last_product_AMBS = std::get<1>(AMBSPlan);
+			
 			return state;
 		}
+
+
 
 		
 		MDP::State MDP::GetState(const DynaPlex::VarGroup& vars) const
@@ -286,12 +294,17 @@ namespace DynaPlex::Models {
 			return vars;
 		}
 
+		void MDP::RegisterPolicies(DynaPlex::Erasure::PolicyRegistry<MDP>& registry) const
+		{
+			registry.Register<AMBSPolicy>("ambs",
+				"The heuristic rule used in Van Hezewijk, Dellaert, Van Woensel and Gademann (2023)");
+		}
 
 		void Register(DynaPlex::Registry& registry)
 		{
 			DynaPlex::Erasure::MDPRegistrar<MDP>::RegisterModel(
 				/*=id though which the MDP will be retrievable*/ "lot_sizing",
-				/*description*/ "Lot sizing problem, see e.g. Van Hezewijk (2022) for a formal description. (parameters: p, h, k, nr of products, capacity, demand_dist.)",
+				/*description*/ "Lot sizing problem, see e.g. Van Hezewijk (2023) for a formal description. (parameters: p, h, k, nr of products, capacity, demand_dist.)",
 				/*reference to passed registry*/registry); 
 		}
 	}

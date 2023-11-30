@@ -16,8 +16,8 @@ namespace DynaPlex::Models {
 			double  discount_factor;
 
 			//Other MDP variables:
-			double penaltyCost, holdingCost, setupCost, initialForecast, initialSigma, smoothingParameter;
-			int64_t setupTime, capacity, nrProducts;
+			double penaltyCost, holdingCost, setupCost, initialForecast, initialSigma, smoothingParameter, inventoryThresholdAMBS, backorderThresholdAMBS;
+			int64_t setupTime, capacity, nrProducts, setupThresholdAMBS;
 
 			struct SKU
 			{
@@ -73,6 +73,8 @@ namespace DynaPlex::Models {
 
 				int64_t product_currently_set_up;
 				int64_t used_capacity;
+				int64_t last_product_AMBS;
+				std::vector<int64_t> production_plan_AMBS;
 				
 				//declaration; for definition see mdp.cpp:
 				DynaPlex::VarGroup ToVarGroup() const;
@@ -91,7 +93,6 @@ namespace DynaPlex::Models {
 				ActionType type;
 				int64_t number;
 			};
-
 
 			std::vector<ActionClass> actions;
 
@@ -114,7 +115,9 @@ namespace DynaPlex::Models {
 			//You may also define this with a parameter DynaPlex::RNG&, for random initial states:
 			State GetInitialState() const;
 			State GetState(const VarGroup&) const;		
-			void GetFeatures(const State&, DynaPlex::Features&) const;			
+			void RegisterPolicies(DynaPlex::Erasure::PolicyRegistry<MDP>&) const;
+			void GetFeatures(const State&, DynaPlex::Features&) const;
+			std::tuple<std::vector<int64_t>, int64_t> DetermineAMBSProductionPlan(State& state) const;
 			//Enables all MDPs to be constructer in a uniform manner. e
 			explicit MDP(const DynaPlex::VarGroup&);
 		};
