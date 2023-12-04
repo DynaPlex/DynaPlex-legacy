@@ -17,7 +17,7 @@
   "initial_mean": 1.0,
   "initial_deviation": 1.0,
   "smoothingParameter": 0.05,
-  "backorderThresholdAMBS": 0.5,
-  "inventoryThresholdAMBS": 1.0,
+  "backorderThresholdAMBS": 0.05,
+  "inventoryThresholdAMBS": 1.4,
   "setupThresholdAMBS": 1
 }

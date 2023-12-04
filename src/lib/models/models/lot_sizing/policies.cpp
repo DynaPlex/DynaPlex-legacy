@@ -18,6 +18,7 @@ namespace DynaPlex::Models {
 		int64_t AMBSPolicy::GetAction(const MDP::State& state) const
 		{
 			MDP::ActionClass actionSelected{};
+			int64_t actionIndex;
 			// If you're in a product selection state you can choose action Pass or ProductSelection
 			if (state.cat.Index() == 0) // 0 = product selection
 			{
@@ -26,6 +27,7 @@ namespace DynaPlex::Models {
 				{ // if there are no more products allowed and you're already set up on the last product, choose Pass
 					actionSelected.type = MDP::ActionType::Pass;
 					actionSelected.number = 0;
+					actionIndex = mdp->nrProducts;
 				}
 				else
 				{ // we have to choose a product
@@ -57,6 +59,7 @@ namespace DynaPlex::Models {
 						actionSelected.type = MDP::ActionType::ProductSelection;
 						actionSelected.number = productsAllowed[0];
 					}
+					actionIndex = actionSelected.number;
 				}
 			}
 			else if (state.cat.Index() == 1) // 1 = quantity decision
@@ -82,12 +85,13 @@ namespace DynaPlex::Models {
 					}
 					actionSelected.number = actionQuantities[ClosestIndex];
 				}
+				actionIndex = actionSelected.number + mdp->nrProducts;
 			}
 			else
 			{
 				throw  DynaPlex::Error("lot_sizing :: trying to get AMBS action while not in action state");
 			}
-
+			/*
 			// Now find the index of this action
 			auto action_it = std::find_if(mdp->actions.begin(), mdp->actions.end(), [&](const MDP::ActionClass& action) {
 				return action.type == actionSelected.type && action.number == actionSelected.number;
@@ -98,13 +102,15 @@ namespace DynaPlex::Models {
 			{
 				// Calculate the index by subtracting the begin iterator
 				index_action = std::distance(mdp->actions.begin(), action_it);
+				std::cout << "found action in list" << std::endl;
 			}
 			else 
 			{
+				std::cout << "haven't found action in list" << std::endl;
 				throw  DynaPlex::Error("lot_sizing :: calculated AMBS action is not found in MDP actions");
 			}
-
-			return index_action;
+			*/
+			return actionIndex;
 		}
 	}
 }

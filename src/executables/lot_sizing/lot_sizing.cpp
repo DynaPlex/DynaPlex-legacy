@@ -3,9 +3,7 @@
 
 using namespace DynaPlex;
 int main() {
-
 	auto& dp = DynaPlexProvider::Get();
-
 
 	auto path_to_json = dp.FilePath({ "mdp_config_examples", "lot_sizing" }, "mdp_config_0.json");
 	//also possible to use a standard configuration file:
@@ -14,21 +12,20 @@ int main() {
 	DynaPlex::MDP mdp = dp.GetMDP(config);
 
 
-
 	
-	auto policy = mdp->GetPolicy("random");
-
-
-	auto demonstrator = dp.GetDemonstrator({ {"max_event_count",5} });
+	auto policy = mdp->GetPolicy("ambs");
+	VarGroup demonstratorVars;
+	demonstratorVars.Add("max_period_count", 20);
+	auto demonstrator = dp.GetDemonstrator(demonstratorVars);
 	auto trace = demonstrator.GetTrace(mdp,policy);
 
 	for (auto& vargroup : trace)
 	{
-		//std::cout << vargroup.Dump(1) << std::endl;
+		std::cout << vargroup.Dump(1) << std::endl;
 	}
 
-	//return 0;
-
+	return 0;
+	/*
 	DynaPlex::VarGroup nn_training{
 		{"early_stopping_patience",15},
 		{"mini_batch_size", 64},
@@ -84,4 +81,5 @@ int main() {
 		std::cout << "exception: " << e.what() << std::endl;
 	}
 	return 0;
+	*/
 }

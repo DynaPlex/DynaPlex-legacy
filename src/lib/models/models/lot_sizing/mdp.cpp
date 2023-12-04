@@ -72,14 +72,22 @@ namespace DynaPlex::Models {
 				state.cat = StateCategory::AwaitEvent();
 				return 0.0;
 			case ActionType::ProductSelection:
-				state.product_currently_set_up = index;
-				state.used_capacity += setupTime;
-				if (state.used_capacity >= capacity)
-					state.cat = StateCategory::AwaitEvent();
-				else
-					//next is quantity selection:
+				if (index == state.product_currently_set_up)
+				{ // if it is already set up no setup costs or time are incurred
 					state.cat = StateCategory::AwaitAction(1);
-				return setupCost;
+					return 0.0;
+				}
+				else
+				{
+					state.product_currently_set_up = index;
+					state.used_capacity += setupTime;
+					if (state.used_capacity >= capacity)
+						state.cat = StateCategory::AwaitEvent();
+					else
+						//next is quantity selection:
+						state.cat = StateCategory::AwaitAction(1);
+					return setupCost;
+				}
 			case ActionType::QuantitySelection:
 			{
 				auto remaining = capacity - state.used_capacity;
@@ -134,6 +142,7 @@ namespace DynaPlex::Models {
 			}
 			//the pass action:
 			actions.push_back({ ActionType::Pass,0 });
+			ActionsList.push_back(0);
 
 			for (int64_t j = 1; j <= capacity; )
 			{
@@ -249,8 +258,6 @@ namespace DynaPlex::Models {
 			return state.cat;
 		}
 
-		
-
 		MDP::State MDP::GetInitialState() const
 		{
 			State state{};
@@ -302,6 +309,7 @@ namespace DynaPlex::Models {
 				demand_distributions.push_back(sku_demand_dist);
 			}
 
+
 			while (planned_capacity < capacity)
 			{
 				// compute expected backorder costs per product
@@ -324,6 +332,7 @@ namespace DynaPlex::Models {
 					backorders_exceeding_threshold_per_sku.push_back(backorders_exceeding_threshold);
 
 				}
+				bool stop_production = false;
 
 				// if there is a product that exceeds the backorder cost threshold, produce it
 				if (*std::max_element(backorders_exceeding_threshold_per_sku.begin(), backorders_exceeding_threshold_per_sku.end()) > 0.0)
@@ -346,20 +355,25 @@ namespace DynaPlex::Models {
 				}
 				else // else produce the products set up in this period if it doesn't exceed the remaining capacity yet
 				{
-					bool stop_production = false;
-
 					// list of produced skus
 					std::vector<int64_t> produced_skus;
 					produced_skus.push_back(state.product_currently_set_up);
 					produced_skus.insert(produced_skus.end(), new_setup_skus.begin(), new_setup_skus.end());
 
-					if (produced_skus.size() == 1)
+					if (produced_skus.size() <= 2)
 					{ // produce the only sku up to the max for inventory;
-						while (stop_production == false)
+						last_product_determined = true;
+						if (produced_skus.size() == 1)
 						{
-							last_product_determined = true;
-							last_product_scheduled = produced_skus[0];
-							auto& product = state.SKUs[produced_skus[0]];
+							last_product_scheduled = produced_skus[0]; // the old setup is produced last
+						}
+						else // 2 products produced, 1 old and 1 new setup
+						{
+							last_product_scheduled = produced_skus[1]; // the new setup is produced last
+						}
+						auto& product = state.SKUs[produced_skus[0]];
+						while (stop_production == false and planned_capacity < capacity)
+						{
 							if (product.inventory_level + planned_production[produced_skus[0]] + 1 < inventoryThresholdAMBS * eoq_skus[produced_skus[0]])
 							{ // still allowed given inventory
 								planned_production[produced_skus[0]] += 1;
@@ -378,8 +392,9 @@ namespace DynaPlex::Models {
 
 						for (const auto& sku : produced_skus) {
 							auto& product = state.SKUs[sku];
-							double inventory_ratio = (planned_production[sku] + product.inventory_level) / eoq_skus[sku];
+							double inventory_ratio = static_cast<double>((planned_production[sku] + product.inventory_level)) / static_cast<double>(eoq_skus[sku]);
 							inventory_ratios.push_back(inventory_ratio);
+
 						}
 
 						// determine last product based on minimum inventory
@@ -393,7 +408,7 @@ namespace DynaPlex::Models {
 						produced_skus.erase(removeProductIterator);
 						inventory_ratios.erase(minElementIterator);
 
-						while (stop_production == false)
+						while (stop_production == false and planned_capacity < capacity)
 						{ // loop to go through the list of skus
 							auto minElementIterator = std::min_element(inventory_ratios.begin(), inventory_ratios.end());
 							int minInventoryRatioIndex = std::distance(inventory_ratios.begin(), minElementIterator);
@@ -415,7 +430,10 @@ namespace DynaPlex::Models {
 							}
 						}
 					}
-
+					if (stop_production == true)
+					{
+						planned_capacity = capacity;
+					}
 					if (!last_product_determined)
 					{ // determine last_product based on new setups if capacity runs out
 						std::vector<double> inventory_ratios;
@@ -454,8 +472,11 @@ namespace DynaPlex::Models {
 			vars.Get("product_currently_set_up", state.product_currently_set_up);
 			vars.Get("used_capacity", state.used_capacity);
 			vars.Get("SKUs", state.SKUs);
+			vars.Get("last_product_AMBS", state.last_product_AMBS);
+			vars.Get("production_plan_AMBS", state.production_plan_AMBS);
 			return state;
 		}
+
 		DynaPlex::VarGroup MDP::State::ToVarGroup() const
 		{
 			DynaPlex::VarGroup vars;
@@ -463,6 +484,8 @@ namespace DynaPlex::Models {
 			vars.Add("product_currently_set_up", product_currently_set_up);
 			vars.Add("used_capacity", used_capacity);
 			vars.Add("SKUs", SKUs);
+			vars.Add("last_product_AMBS", last_product_AMBS);
+			vars.Add("production_plan_AMBS", production_plan_AMBS);
 			return vars;
 		}
 
