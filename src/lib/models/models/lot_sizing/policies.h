@@ -13,18 +13,11 @@ namespace DynaPlex::Models {
 		{
 			//this is the MDP defined inside the current namespace!
 			std::shared_ptr<const MDP> mdp;
-			const VarGroup varGroup;
-			double backorder_threshold;
-			double inventory_threshold;
-			int64_t setup_threshold;
 
 		public:
 			bool period_planned = false;
-			AMBSPolicy(std::shared_ptr<const MDP> mdp, const VarGroup& config);
+			AMBSPolicy(std::shared_ptr<const MDP> mdp);
 			int64_t GetAction(const MDP::State& state);
-			std::tuple<std::vector<int64_t>, int64_t> PlanProduction(const MDP::State& state);
-			double CalculateExpectedBacklogCosts(int64_t inventory, std::vector<DiscreteDist::QtyProb> pmf) const;
-			int64_t ArgMax(const std::vector<double> values);
 		};
 
 	}
