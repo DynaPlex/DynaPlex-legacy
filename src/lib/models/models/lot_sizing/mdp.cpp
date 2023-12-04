@@ -367,7 +367,7 @@ namespace DynaPlex::Models {
 							}
 							else
 							{ // reached inventory max
-								stop_production == true;
+								stop_production = true;
 							}
 						}
 					}
@@ -410,7 +410,7 @@ namespace DynaPlex::Models {
 								inventory_ratios.erase(minElementIterator);
 								if (produced_skus.size() == 0)
 								{
-									stop_production == true;
+									stop_production = true;
 								}
 							}
 						}

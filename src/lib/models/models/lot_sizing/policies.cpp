@@ -9,13 +9,13 @@ namespace DynaPlex::Models {
 	{
 
 		//MDP and State refer to the specific ones defined in current namespace
-		AMBSPolicy::AMBSPolicy(std::shared_ptr<const MDP> mdp)
+		AMBSPolicy::AMBSPolicy(std::shared_ptr<const MDP> mdp, const DynaPlex::VarGroup& config)
 			:mdp{ mdp }
 		{
-
+			
 		}
 
-		int64_t GetAction(const MDP::State& state) 
+		int64_t AMBSPolicy::GetAction(const MDP::State& state) const
 		{
 			MDP::ActionClass actionSelected{};
 			// If you're in a product selection state you can choose action Pass or ProductSelection
@@ -93,10 +93,11 @@ namespace DynaPlex::Models {
 				return action.type == actionSelected.type && action.number == actionSelected.number;
 				});
 			
+			int64_t index_action;
 			if (action_it != mdp->actions.end()) 
 			{
 				// Calculate the index by subtracting the begin iterator
-				int64_t index_action = std::distance(actions.begin(), action_it);
+				index_action = std::distance(mdp->actions.begin(), action_it);
 			}
 			else 
 			{

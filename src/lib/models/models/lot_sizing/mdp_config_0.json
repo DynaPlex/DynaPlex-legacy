@@ -14,10 +14,10 @@
   "capacity": 10,
   "nrProducts": 3,
   "discount_factor": 1.0,
-  "initial_mean": 2.0,
+  "initial_mean": 1.0,
   "initial_deviation": 1.0,
   "smoothingParameter": 0.05,
-  "inventoryThresholdAMBS": 1.0,
   "backorderThresholdAMBS": 0.5,
+  "inventoryThresholdAMBS": 1.0,
   "setupThresholdAMBS": 1
 }
