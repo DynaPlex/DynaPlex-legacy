@@ -372,7 +372,8 @@ namespace DynaPlex::Models {
 							last_product_scheduled = produced_skus[1]; // the new setup is produced last
 						}
 						auto& product = state.SKUs[produced_skus[0]];
-						while (stop_production == false and planned_capacity < capacity)
+						bool inventory_max = false;
+						while (inventory_max == false and planned_capacity < capacity)
 						{
 							if (product.inventory_level + planned_production[produced_skus[0]] + 1 < inventoryThresholdAMBS * eoq_skus[produced_skus[0]])
 							{ // still allowed given inventory
@@ -381,7 +382,7 @@ namespace DynaPlex::Models {
 							}
 							else
 							{ // reached inventory max
-								stop_production = true;
+								inventory_max = true;
 							}
 						}
 					}
@@ -408,7 +409,7 @@ namespace DynaPlex::Models {
 						produced_skus.erase(removeProductIterator);
 						inventory_ratios.erase(minElementIterator);
 
-						while (stop_production == false and planned_capacity < capacity)
+						while (planned_capacity < capacity and produced_skus.size() > 0)
 						{ // loop to go through the list of skus
 							auto minElementIterator = std::min_element(inventory_ratios.begin(), inventory_ratios.end());
 							int minInventoryRatioIndex = std::distance(inventory_ratios.begin(), minElementIterator);
@@ -423,16 +424,22 @@ namespace DynaPlex::Models {
 								auto removeProductIterator = std::find(produced_skus.begin(), produced_skus.end(), produced_skus[minInventoryRatioIndex]);
 								produced_skus.erase(removeProductIterator);
 								inventory_ratios.erase(minElementIterator);
-								if (produced_skus.size() == 0)
-								{
-									stop_production = true;
-								}
 							}
 						}
 					}
-					if (stop_production == true)
-					{
-						planned_capacity = capacity;
+					while (planned_capacity < capacity and last_product_determined)
+					{ // produce last product up to inventory
+						auto& product = state.SKUs[last_product_scheduled];
+						if (product.inventory_level + planned_production[last_product_scheduled] + 1 < inventoryThresholdAMBS * eoq_skus[last_product_scheduled])
+						{ // still allowed given inventory
+							planned_production[last_product_scheduled] += 1;
+							planned_capacity += 1;
+						}
+						else
+						{ // reached inventory max
+							stop_production = true;
+							planned_capacity = capacity;
+						}
 					}
 					if (!last_product_determined)
 					{ // determine last_product based on new setups if capacity runs out
