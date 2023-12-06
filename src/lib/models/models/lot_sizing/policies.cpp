@@ -22,42 +22,52 @@ namespace DynaPlex::Models {
 			// If you're in a product selection state you can choose action Pass or ProductSelection
 			if (state.cat.Index() == 0) // 0 = product selection
 			{
-				if (std::accumulate(state.production_plan_AMBS.begin(), state.production_plan_AMBS.end(), 0) == 0
-					and state.last_product_AMBS == state.product_currently_set_up)
-				{ // if there are no more products allowed and you're already set up on the last product, choose Pass
-					actionSelected.type = MDP::ActionType::Pass;
-					actionSelected.number = 0;
-					actionIndex = mdp->nrProducts;
+				int64_t totalPlanRemaining = std::accumulate(state.production_plan_AMBS.begin(), state.production_plan_AMBS.end(), 0);
+				if (totalPlanRemaining == 0)
+				{ // just choose a product for setup or pass
+					if (state.last_product_AMBS == state.product_currently_set_up)
+					{ // if there is no more production planned and you're already set up on the last product, choose Pass
+						actionSelected.type = MDP::ActionType::Pass;
+						actionSelected.number = 0;
+						actionIndex = mdp->nrProducts;
+					}
+					else
+					{ // if there is no more production planned, only a final setup, choose last product
+						actionSelected.type = MDP::ActionType::ProductSelection;
+						actionSelected.number = state.last_product_AMBS;
+						actionIndex = state.last_product_AMBS;
+					}
 				}
 				else
-				{ // we have to choose a product
-					// check which products are still allowed
+				{ // we have to choose a product to produce
+					// check which products are still allowed (not being the last product)
 					std::vector<int64_t> productsAllowed;
-					for (int64_t i = 0; i < mdp->nrProducts; ++i) {
-						if (state.production_plan_AMBS[i] > 0 and i != state.last_product_AMBS)
+					for (int64_t i = 0; i < mdp->nrProducts; i++) {
+						if (state.production_plan_AMBS[i] > 0 && i != state.last_product_AMBS)
 						{
 							productsAllowed.push_back(i);
 						}
 					}
 
 					if (productsAllowed.size() == 0)
-					{ // if there is no middle product with plan remaining, it is time for the last one
-						if (state.production_plan_AMBS[state.last_product_AMBS] == 0 and state.last_product_AMBS == state.product_currently_set_up)
-						{
-							throw DynaPlex::Error("lot_sizing :: it should be impossible to have setup time > capacity");
-						}
+					{ // if there is no middle product with positive quantity remaining, it is time for the last one
 						actionSelected.type = MDP::ActionType::ProductSelection;
 						actionSelected.number = state.last_product_AMBS;
 					}
-					else if (state.production_plan_AMBS[state.product_currently_set_up] > 0 and state.SKUs[state.product_currently_set_up].production_quantity == 0)
-					{ // if the product that is currently setup should still be produced
-						actionSelected.type = MDP::ActionType::ProductSelection;
-						actionSelected.number = state.product_currently_set_up;
-					}
 					else
-					{ // pick the first of the middle products
-						actionSelected.type = MDP::ActionType::ProductSelection;
-						actionSelected.number = productsAllowed[0];
+					{ // check if we still need to produce something for currently set up product
+						auto it_setup = std::find(productsAllowed.begin(), productsAllowed.end(), state.product_currently_set_up);
+
+						if (it_setup != productsAllowed.end())
+						{ // if yes we select currently set up product
+							actionSelected.type = MDP::ActionType::ProductSelection;
+							actionSelected.number = state.product_currently_set_up;
+						}
+						else
+						{ // if no we select first allowed product
+							actionSelected.type = MDP::ActionType::ProductSelection;
+							actionSelected.number = productsAllowed[0];
+						}
 					}
 					actionIndex = actionSelected.number;
 				}
@@ -76,7 +86,7 @@ namespace DynaPlex::Models {
 				{
 					int64_t ClosestDistance = std::abs(actionQuantities[20] - productionQuantity);
 					int64_t ClosestIndex = 20;
-					for (int64_t i = 21; i < actionQuantities.size(); ++i) {
+					for (int64_t i = 21; i < actionQuantities.size(); i++) {
 						int64_t CurrentDistance = std::abs(actionQuantities[i] - productionQuantity);
 						if (CurrentDistance < ClosestDistance) {
 							ClosestDistance = CurrentDistance;

@@ -3,19 +3,32 @@
 
 using namespace DynaPlex;
 int main() {
+
+	// run and get a trace
 	auto& dp = DynaPlexProvider::Get();
 
-	auto path_to_json = dp.FilePath({ "mdp_config_examples", "lot_sizing" }, "mdp_config_0.json");
-	//also possible to use a standard configuration file:
-	auto config = VarGroup::LoadFromFile(path_to_json);
+	DynaPlex::VarGroup mdp_config{
+		{"id",						"lot_sizing"},
+		{"penaltyCost",				9.0},
+		{"holdingCost",				1.0},
+		{"setupCost",				50.0},
+		{"setupTime",				2},
+		{"capacity",				10},
+		{"nrProducts",				3},
+		{"discount_factor",			1.0},
+		{"initial_mean",			2.0},
+		{"initial_deviation",		2.0},
+		{"smoothingParameter",		0.05},
+		{"backorderThresholdAMBS",	0.0},
+		{"inventoryThresholdAMBS",	0.0},
+		{"setupThresholdAMBS",		2}
+	};
 
-	DynaPlex::MDP mdp = dp.GetMDP(config);
+	DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
 
-
-	
 	auto policy = mdp->GetPolicy("ambs");
 	VarGroup demonstratorVars;
-	demonstratorVars.Add("max_period_count", 20);
+	demonstratorVars.Add("max_period_count", 105);
 	auto demonstrator = dp.GetDemonstrator(demonstratorVars);
 	auto trace = demonstrator.GetTrace(mdp,policy);
 

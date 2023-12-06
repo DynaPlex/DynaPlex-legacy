@@ -1,0 +1,63 @@
+#include <iostream>
+#include "dynaplex/dynaplexprovider.h"
+
+using namespace DynaPlex;
+int main() {
+
+	auto& dp = DynaPlexProvider::Get();
+	//retrieve MDP registered under the id string "lost_sales":
+	
+	DynaPlex::VarGroup test_config;
+	test_config.Add("number_of_trajectories", 10); 
+
+	std::vector<double> backorderThresholdValues = { 0.25, 0.5, 0.75, 1.0 };
+	std::vector<int64_t> setupThresholdValues = { 2 };
+	std::vector<double> inventoryThresholdValues = { 0.0, 0.5, 1.0, 2.0 };
+
+	size_t grid_search_num = backorderThresholdValues.size() * setupThresholdValues.size() * inventoryThresholdValues.size();
+	std::vector<DynaPlex::VarGroup> varGroupsMDPs;
+	varGroupsMDPs.reserve(grid_search_num);
+	std::vector<DynaPlex::VarGroup> varGroupsPolicies_Mean;
+	varGroupsPolicies_Mean.reserve(grid_search_num);
+
+	for (int64_t setupThreshold : setupThresholdValues) {
+		for (double backorderThreshold : backorderThresholdValues) {
+			for (double inventoryThreshold : inventoryThresholdValues) {
+				DynaPlex::VarGroup mdp_config{
+					{"id",						"lot_sizing"},
+					{"penaltyCost",				9.0},
+					{"holdingCost",				1.0},
+					{"setupCost",				50.0},
+					{"setupTime",				2},
+					{"capacity",				10},
+					{"nrProducts",				3},
+					{"discount_factor",			1.0},
+					{"initial_mean",			2.0},
+					{"initial_deviation",		2.0},
+					{"smoothingParameter",		0.05},
+					{"backorderThresholdAMBS",	backorderThreshold},
+					{"inventoryThresholdAMBS",	inventoryThreshold},
+					{"setupThresholdAMBS",		setupThreshold}
+				};
+
+				DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
+				std::cout << "New setting ---" << std::endl;
+				std::cout << mdp_config.Dump() << std::endl;
+
+				auto policy = mdp->GetPolicy("ambs");
+
+				auto comparer = dp.GetPolicyComparer(mdp, test_config);
+				DynaPlex::VarGroup PolicyResults = comparer.Assess(policy);
+				
+				std::cout << PolicyResults.Dump() << std::endl << std::endl;
+				varGroupsMDPs.push_back(mdp_config);
+				varGroupsPolicies_Mean.push_back(PolicyResults);
+				//std::vector<DynaPlex::Policy> policies;
+				//policies.push_back(policy);
+				//policies.push_back(mdp->GetPolicy("random"));
+				//varGroupsPolicies_Mean.push_back(comparer.Compare(policies, 1));
+			}
+		}
+	}
+	return 0;
+}
