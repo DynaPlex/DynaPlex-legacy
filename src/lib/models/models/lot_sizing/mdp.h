@@ -120,7 +120,7 @@ namespace DynaPlex::Models {
 			void GetFeatures(const State&, DynaPlex::Features&) const;
 			std::tuple<std::vector<int64_t>, int64_t> DetermineAMBSProductionPlan(State& state) const;
 			double CalculateExpectedBacklogCosts(int64_t inventory, std::vector<DiscreteDist::QtyProb> pmf) const;
-			//Enables all MDPs to be constructer in a uniform manner. e
+			//Enables all MDPs to be constructer in a uniform manner. 
 			explicit MDP(const DynaPlex::VarGroup&);
 		};
 	}

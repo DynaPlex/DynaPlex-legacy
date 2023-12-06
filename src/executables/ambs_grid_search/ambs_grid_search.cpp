@@ -2,6 +2,7 @@
 #include "dynaplex/dynaplexprovider.h"
 
 using namespace DynaPlex;
+
 int main() {
 
 	auto& dp = DynaPlexProvider::Get();
@@ -10,19 +11,20 @@ int main() {
 	DynaPlex::VarGroup test_config;
 	test_config.Add("number_of_trajectories", 10); 
 
-	std::vector<double> backorderThresholdValues = { 0.25, 0.5, 0.75, 1.0 };
-	std::vector<int64_t> setupThresholdValues = { 2 };
+	std::vector<double> backorderThresholdValues = { 0.0, 0.25, 0.5, 0.75, 1.0 };
+	std::vector<int64_t> setupThresholdValues = { 1, 2 };
 	std::vector<double> inventoryThresholdValues = { 0.0, 0.5, 1.0, 2.0 };
 
-	size_t grid_search_num = backorderThresholdValues.size() * setupThresholdValues.size() * inventoryThresholdValues.size();
+	int64_t grid_search_num = backorderThresholdValues.size() * setupThresholdValues.size() * inventoryThresholdValues.size();
 	std::vector<DynaPlex::VarGroup> varGroupsMDPs;
 	varGroupsMDPs.reserve(grid_search_num);
 	std::vector<DynaPlex::VarGroup> varGroupsPolicies_Mean;
 	varGroupsPolicies_Mean.reserve(grid_search_num);
-
+	int64_t exp_id = 0;
 	for (int64_t setupThreshold : setupThresholdValues) {
 		for (double backorderThreshold : backorderThresholdValues) {
 			for (double inventoryThreshold : inventoryThresholdValues) {
+				exp_id++;
 				DynaPlex::VarGroup mdp_config{
 					{"id",						"lot_sizing"},
 					{"penaltyCost",				9.0},
@@ -52,10 +54,11 @@ int main() {
 				std::cout << PolicyResults.Dump() << std::endl << std::endl;
 				varGroupsMDPs.push_back(mdp_config);
 				varGroupsPolicies_Mean.push_back(PolicyResults);
-				//std::vector<DynaPlex::Policy> policies;
-				//policies.push_back(policy);
-				//policies.push_back(mdp->GetPolicy("random"));
-				//varGroupsPolicies_Mean.push_back(comparer.Compare(policies, 1));
+
+				std::string file_name_save_mdp = "mdp_config_" + std::to_string(exp_id) + ".txt";
+				mdp_config.SaveToFile(file_name_save_mdp);
+				std::string file_name_save_policy = "policy_results" + std::to_string(exp_id) + ".txt";
+				PolicyResults.SaveToFile(file_name_save_policy);
 			}
 		}
 	}
