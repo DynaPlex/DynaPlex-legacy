@@ -84,18 +84,16 @@ namespace DynaPlex::Models {
 				}
 				else 
 				{
-					int64_t ClosestDistance = std::abs(actionQuantities[20] - productionQuantity);
 					int64_t ClosestIndex = 20;
 					for (int64_t i = 21; i < actionQuantities.size(); i++) {
-						int64_t CurrentDistance = std::abs(actionQuantities[i] - productionQuantity);
-						if (CurrentDistance < ClosestDistance) {
-							ClosestDistance = CurrentDistance;
+						if (actionQuantities[i] <= productionQuantity) 
+						{
 							ClosestIndex = i;
 						}
 					}
-					actionSelected.number = actionQuantities[ClosestIndex];
+					actionSelected.number = ClosestIndex;
 				}
-				actionIndex = actionSelected.number + mdp->nrProducts;
+				actionIndex = actionSelected.number + mdp->nrProducts + 1;
 			}
 			else
 			{

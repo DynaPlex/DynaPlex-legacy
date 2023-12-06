@@ -66,9 +66,7 @@ namespace DynaPlex::Models {
 			if (!IsAllowedAction(state, action))
 			{				
 				std::cout << "this action should not be allowed" << std::endl;
-				throw DynaPlex::Error("Lot sizing: action not allowed: state.used_capacity: ");// + std::to_string(state.used_capacity) + 
-					//"  available capacity: " + std::to_string(capacity) + "  state.product_currently_set_up: " + std::to_string(state.product_currently_set_up) +
-					//"  action: " + std::to_string(action));
+				throw DynaPlex::Error("Lot sizing: action not allowed: state.used_capacity");
 			}
 			auto& [type, index] = actions[action];
 			//std::cout << "setup: " << state.product_currently_set_up << " - remaining: " << state.remaining_events << " - action : " << action  << " - used cap: " << state.used_capacity << std::endl;
@@ -100,7 +98,7 @@ namespace DynaPlex::Models {
 				if (index < remaining)
 				{
 					state.SKUs[state.product_currently_set_up].production_quantity = index;
-					state.production_plan_AMBS[state.product_currently_set_up] -= index;
+					state.production_plan_AMBS[state.product_currently_set_up] = 0;
 					//next up is product selection;
 					state.cat = StateCategory::AwaitAction(0);
 					state.used_capacity += index;			
@@ -108,7 +106,7 @@ namespace DynaPlex::Models {
 				else
 				{
 					state.SKUs[state.product_currently_set_up].production_quantity = remaining;
-					state.production_plan_AMBS[state.product_currently_set_up] -= remaining;
+					state.production_plan_AMBS[state.product_currently_set_up] = 0;
 					state.cat = StateCategory::AwaitEvent();
 					state.used_capacity += remaining;
 				}
