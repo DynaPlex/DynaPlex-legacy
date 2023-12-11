@@ -28,3 +28,6 @@ bld/
 poetry*.lock
 /docs/build/
 /CMakeUserPresets.json
+/enc_temp_folder/4694c946deff2371b7f76e86b17e25
+/enc_temp_folder
+/docs/source/reference
