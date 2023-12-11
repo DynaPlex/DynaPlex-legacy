@@ -9,11 +9,11 @@ int main() {
 	//retrieve MDP registered under the id string "lost_sales":
 	
 	DynaPlex::VarGroup test_config;
-	test_config.Add("number_of_trajectories", 500); 
+	test_config.Add("number_of_trajectories", 2); 
 
-	std::vector<double> backorderThresholdValues = { 0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0};
-	std::vector<int64_t> setupThresholdValues = { 1, 2, 3, 4 };
-	std::vector<double> inventoryThresholdValues = { 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5 };
+	std::vector<double> backorderThresholdValues = { 0.0, 0.1 };// , 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0 };
+	std::vector<int64_t> setupThresholdValues = { 1, 2 }; // , 3, 4};
+	std::vector<double> inventoryThresholdValues = { 0.5, 0.6 };//, //, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5};
 
 	int64_t grid_search_num = backorderThresholdValues.size() * setupThresholdValues.size() * inventoryThresholdValues.size();
 	std::vector<DynaPlex::VarGroup> varGroupsMDPs;
@@ -39,7 +39,7 @@ int main() {
 					{"discount_factor",			1.0},
 					{"initial_mean",			2.0},
 					{"initial_deviation",		1.0},
-					{"smoothingParameter",		0.0},
+					{"smoothingParameter",		0.05},
 					{"backorderThresholdAMBS",	backorderThreshold},
 					{"inventoryThresholdAMBS",	inventoryThreshold},
 					{"setupThresholdAMBS",		setupThreshold}
@@ -65,9 +65,9 @@ int main() {
 			}
 		}
 	}
-	std::string file_name_save_mdp = "total_results_mdp_alpha0.txt";
-	std::string file_name_save_policy = "total_results_policy_alpha0.txt";
-	totalResultsMDP.SaveToFile(file_name_save_mdp);
-	totalResultsPolicy.SaveToFile(file_name_save_policy);
+	//std::string file_name_save_mdp = "total_results_mdp_alpha0.txt";
+	//std::string file_name_save_policy = "total_results_policy_alpha0.txt";
+	//totalResultsMDP.SaveToFile(file_name_save_mdp);
+	//totalResultsPolicy.SaveToFile(file_name_save_policy);
 	return 0;
 }

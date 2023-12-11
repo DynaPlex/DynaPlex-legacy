@@ -237,9 +237,9 @@ namespace DynaPlex::Models {
 
 			//Next is product selection. 
 			state.cat = StateCategory::AwaitAction(0);
-			std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
-			state.production_plan_AMBS = std::get<0>(AMBSPlan);
-			state.last_product_AMBS = std::get<1>(AMBSPlan);
+			//std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
+			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
+			//state.last_product_AMBS = std::get<1>(AMBSPlan);
 			state.remaining_events -= 1;
 
 			if (state.remaining_events == 0)

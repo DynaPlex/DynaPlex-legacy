@@ -11,14 +11,14 @@ int main() {
 		{"id",						"lot_sizing"},
 		{"penaltyCost",				9.0},
 		{"holdingCost",				1.0},
-		{"setupCost",				50.0},
-		{"setupTime",				2},
-		{"capacity",				100},
+		{"setupCost",				100.0},
+		{"setupTime",				1},
+		{"capacity",				15},
 		{"nrProducts",				5},
 		{"discount_factor",			1.0},
 		{"initial_mean",			2.0},
-		{"initial_deviation",		2.0},
-		{"smoothingParameter",		0.05},
+		{"initial_deviation",		1.0},
+		{"smoothingParameter",		0.0},
 		{"backorderThresholdAMBS",	0.0},
 		{"inventoryThresholdAMBS",	0.0},
 		{"setupThresholdAMBS",		2}
@@ -26,7 +26,8 @@ int main() {
 
 	DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
 
-	auto policy = mdp->GetPolicy("ambs");
+	auto policy = mdp->GetPolicy("random");
+	/*
 	VarGroup demonstratorVars;
 	demonstratorVars.Add("max_period_count", 105);
 	auto demonstrator = dp.GetDemonstrator(demonstratorVars);
@@ -36,9 +37,10 @@ int main() {
 	{
 		std::cout << vargroup.Dump(1) << std::endl;
 	}
+	*/
 
-	return 0;
-	/*
+	//return 0;
+	
 	DynaPlex::VarGroup nn_training{
 		{"early_stopping_patience",15},
 		{"mini_batch_size", 64},
@@ -50,14 +52,14 @@ int main() {
 		{"type","mlp"},//mlp - multi-layer-perceptron. 
 		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{64}}//Note: Input/output layer sizes are determined by MDP. 
 	};
-	int64_t num_gens=1;
+	int64_t num_gens=4;
 
 	DynaPlex::VarGroup dcl_config{
 		//use defaults everywhere. 
-		{"N",4000},//number of samples
+		{"N",10000},//number of samples
 		{"num_gens",num_gens},//number of neural network generations.
 		{"M",1000},//rollouts per action, default is 1000. 
-		{"H",10 },//horizon, i.e. number of steps for each rollout.
+		{"H",100 },//horizon, i.e. number of steps for each rollout.
 		{"nn_architecture",nn_architecture},
 		{"nn_training",nn_training},
 		{"enable_sequential_halving",true},
@@ -94,5 +96,5 @@ int main() {
 		std::cout << "exception: " << e.what() << std::endl;
 	}
 	return 0;
-	*/
+	
 }
