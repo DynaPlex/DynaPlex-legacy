@@ -9,11 +9,11 @@ int main() {
 	//retrieve MDP registered under the id string "lost_sales":
 	
 	DynaPlex::VarGroup test_config;
-	test_config.Add("number_of_trajectories", 10000); 
+	test_config.Add("number_of_trajectories", 10); 
 
 	std::vector<double> backorderThresholdValues = { 0.0, 0.25, 0.5, 0.75, 1.0 };
 	std::vector<int64_t> setupThresholdValues = { 1, 2, 3, 4 };
-	std::vector<double> inventoryThresholdValues = { 0.0, 0.5, 1.0, 2.0 };
+	std::vector<double> inventoryThresholdValues = { 0.0, 0.5, 1.0, 2.0, 3.0 };
 
 	int64_t grid_search_num = backorderThresholdValues.size() * setupThresholdValues.size() * inventoryThresholdValues.size();
 	std::vector<DynaPlex::VarGroup> varGroupsMDPs;

@@ -65,7 +65,9 @@ namespace DynaPlex::Models {
 			// costs of setting up  production should be returned
 			if (!IsAllowedAction(state, action))
 			{				
-				std::cout << "this action should not be allowed" << std::endl;
+				std::cout << "this action should not be allowed." << std::endl;
+				DynaPlex::VarGroup state_info = state.cat.ToVarGroup();
+				std::cout << state_info.Dump() << std::endl;
 				throw DynaPlex::Error("Lot sizing: action not allowed: state.used_capacity");
 			}
 			auto& [type, index] = actions[action];

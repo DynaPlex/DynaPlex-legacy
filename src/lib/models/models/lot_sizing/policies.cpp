@@ -93,7 +93,7 @@ namespace DynaPlex::Models {
 					}
 					actionSelected.number = ClosestIndex;
 				}
-				actionIndex = actionSelected.number + mdp->nrProducts + 1;
+				actionIndex = actionSelected.number + mdp->nrProducts;
 			}
 			else
 			{
