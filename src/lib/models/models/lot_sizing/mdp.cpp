@@ -87,6 +87,7 @@ namespace DynaPlex::Models {
 				{
 					state.product_currently_set_up = index;
 					state.used_capacity += setupTime;
+					state.new_setups.push_back(index);
 					if (state.used_capacity >= capacity)
 						state.cat = StateCategory::AwaitEvent();
 					else
@@ -173,20 +174,13 @@ namespace DynaPlex::Models {
 					j += 100;
 				}
 			}
-
-
 		}
-
 
 		MDP::Event MDP::GetEvent(const State& state, RNG& rng) const {
 			// For every product, generating the demand based on adans distribution
 			std::vector<int64_t> demand_vector;
 			for (int product = 0; product < nrProducts; product++) {		
-			
-				
-				//	DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetAdanDist(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation);
-				
-				DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetPoissonDist(state.SKUs[product].forecasted_demand);
+				DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetAdanEenigeResingDist(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation);
 				int64_t demand = demand_dist.GetSample(rng);
 				demand_vector.push_back(demand);
 			}
@@ -237,10 +231,15 @@ namespace DynaPlex::Models {
 
 			//Next is product selection. 
 			state.cat = StateCategory::AwaitAction(0);
-			//std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
-			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
-			//state.last_product_AMBS = std::get<1>(AMBSPlan);
+
+			//Uncomment below statements when you are doing AMBS simulation
+			std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
+			state.production_plan_AMBS = std::get<0>(AMBSPlan);
+			state.last_product_AMBS = std::get<1>(AMBSPlan);
+
+			// One less event remaining, and starting again with an empty setup list
 			state.remaining_events -= 1;
+			state.new_setups.clear();
 
 			if (state.remaining_events == 0)
 			{
@@ -250,6 +249,8 @@ namespace DynaPlex::Models {
 		}
 
 		void MDP::GetFeatures(const State& state, DynaPlex::Features& features) const {
+			// the variant where we put currently set up product on top
+			/*
 			auto& prod_ready = state.SKUs[state.product_currently_set_up];
 			if (prod_ready.sku_number != state.product_currently_set_up)
 				throw DynaPlex::Error("lot_sizing : GetFeatures - issue in logic");
@@ -260,8 +261,15 @@ namespace DynaPlex::Models {
 				state.SKUs[i].AddSKUToFeatures(features);
 			}
 
+			*/
+
+			// the variant where we don't do that
+			for (size_t i = 0; i < state.SKUs.size(); i++)
+			{//Add all features again. 
+				state.SKUs[i].AddSKUToFeatures(features);
+			}
+
 			features.Add(state.used_capacity);
-			
 		}
 		
 		DynaPlex::StateCategory MDP::GetStateCategory(const State& state) const
@@ -554,7 +562,9 @@ namespace DynaPlex::Models {
 		void MDP::RegisterPolicies(DynaPlex::Erasure::PolicyRegistry<MDP>& registry) const
 		{
 			registry.Register<AMBSPolicy>("ambs",
-				"The heuristic rule used in Van Hezewijk, Dellaert, Van Woensel and Gademann (2023)");
+				"The heuristic rule used in Van Hezewijk, Dellaert, Van Woensel and Gademann (2023), cannot be used as rollout");
+			registry.Register<AMBSLitePolicy>("ambslite",
+				"The heuristic rule that is a bit less complicated than the one used in Van Hezewijk, Dellaert, Van Woensel and Gademann (2023) and can be used as rollout.");
 		}
 
 		void Register(DynaPlex::Registry& registry)

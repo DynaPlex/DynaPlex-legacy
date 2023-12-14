@@ -76,6 +76,7 @@ namespace DynaPlex::Models {
 				int64_t last_product_AMBS;
 				std::vector<int64_t> production_plan_AMBS;
 				int64_t remaining_events;
+				std::vector<int64_t> new_setups;
 				
 				//declaration; for definition see mdp.cpp:
 				DynaPlex::VarGroup ToVarGroup() const;

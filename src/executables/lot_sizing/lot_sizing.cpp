@@ -18,16 +18,21 @@ int main() {
 		{"discount_factor",			1.0},
 		{"initial_mean",			2.0},
 		{"initial_deviation",		1.0},
-		{"smoothingParameter",		0.0},
-		{"backorderThresholdAMBS",	0.0},
-		{"inventoryThresholdAMBS",	0.0},
+		{"smoothingParameter",		0.05},
+		{"backorderThresholdAMBS",	0.2},
+		{"inventoryThresholdAMBS",	0.5},
 		{"setupThresholdAMBS",		2}
 	};
 
 	DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
-
-	auto policy = mdp->GetPolicy("random");
-	/*
+	DynaPlex::VarGroup lite_policy_config{
+					{"id",					"ambslite"},
+					{"inventory_threshold", 0.5},
+					{"backorder_threshold", 0.2},
+					{"setup_threshold",		2}
+	};
+	auto policy = mdp->GetPolicy(lite_policy_config);
+	
 	VarGroup demonstratorVars;
 	demonstratorVars.Add("max_period_count", 105);
 	auto demonstrator = dp.GetDemonstrator(demonstratorVars);
@@ -37,12 +42,12 @@ int main() {
 	{
 		std::cout << vargroup.Dump(1) << std::endl;
 	}
-	*/
-
-	//return 0;
 	
+
+	return 0;
+	/*
 	DynaPlex::VarGroup nn_training{
-		{"early_stopping_patience",15},
+		{"early_stopping_patience",25},
 		{"mini_batch_size", 64},
 		{"max_training_epochs", 1000},
 		{"train_based_on_probs", false}
@@ -50,13 +55,13 @@ int main() {
 
 	DynaPlex::VarGroup nn_architecture{
 		{"type","mlp"},//mlp - multi-layer-perceptron. 
-		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{64}}//Note: Input/output layer sizes are determined by MDP. 
+		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{128,128,64}}//Note: Input/output layer sizes are determined by MDP. 
 	};
 	int64_t num_gens=4;
 
 	DynaPlex::VarGroup dcl_config{
 		//use defaults everywhere. 
-		{"N",10000},//number of samples
+		{"N",20000},//number of samples
 		{"num_gens",num_gens},//number of neural network generations.
 		{"M",1000},//rollouts per action, default is 1000. 
 		{"H",100 },//horizon, i.e. number of steps for each rollout.
@@ -96,5 +101,6 @@ int main() {
 		std::cout << "exception: " << e.what() << std::endl;
 	}
 	return 0;
+	*/
 	
 }

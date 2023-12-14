@@ -185,7 +185,7 @@ namespace DynaPlex::Utilities {
 
 			DynaPlex::Parallel::parallel_compute<double>(nestedReturnValues[i], [this, &policy](std::span<double> span, int64_t start) {
 				this->ComputeReturns(span, policy, start);
-				}, system.HardwareThreads());			
+				}, system.HardwareThreads());
 		}
 
 		DynaPlex::PolicyComparison comparison{ nestedReturnValues };
