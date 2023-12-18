@@ -20,11 +20,14 @@ int main() {
 	varGroupsMDPs.reserve(grid_search_num);
 	std::vector<DynaPlex::VarGroup> varGroupsPoliciesAMBS_Mean;
 	std::vector<DynaPlex::VarGroup> varGroupsPoliciesAMBSLite_Mean;
+	std::vector<DynaPlex::VarGroup> varGroupsPoliciesAMBSSuperLite_Mean;
 	varGroupsPoliciesAMBS_Mean.reserve(grid_search_num);
 	varGroupsPoliciesAMBSLite_Mean.reserve(grid_search_num);
+	varGroupsPoliciesAMBSSuperLite_Mean.reserve(grid_search_num);
 	DynaPlex::VarGroup totalResultsMDP;
 	DynaPlex::VarGroup totalResultsPolicyAMBS;
 	DynaPlex::VarGroup totalResultsPolicyAMBSLite;
+	DynaPlex::VarGroup totalResultsPolicyAMBSSuperLite;
 
 	int64_t exp_id = 0;
 	for (int64_t setupThreshold : setupThresholdValues) {
@@ -60,30 +63,48 @@ int main() {
 					{"setup_threshold",		setupThreshold}
 				};
 
-				auto policy_ambslite = mdp->GetPolicy(lite_policy_config);
+				DynaPlex::VarGroup super_lite_policy_config{
+					{"id",					"ambssuperlite"},
+					{"inventory_threshold", inventoryThreshold},
+					{"backorder_threshold", backorderThreshold},
+					{"setup_threshold",		setupThreshold}
+				};
 
+				auto policy_ambslite = mdp->GetPolicy(lite_policy_config);
+				auto policy_ambssuperlite = mdp->GetPolicy(super_lite_policy_config);
+				
+				std::vector<DynaPlex::Policy> policyVector;
+				policyVector.push_back(policy_ambs);
+				policyVector.push_back(policy_ambslite);
+				policyVector.push_back(policy_ambssuperlite);
+				
 				auto comparer = dp.GetPolicyComparer(mdp, test_config);
-				std::vector<DynaPlex::VarGroup> PolicyResults = comparer.Compare(policy_ambs, policy_ambslite);
+				std::vector<DynaPlex::VarGroup> PolicyResults = comparer.Compare(policyVector);
 				std::cout << "AMBS" << PolicyResults[0].Dump() << std::endl;
-				std::cout << "AMBSLite" << PolicyResults[1].Dump() << std::endl << std::endl;
+				std::cout << "AMBSLite" << PolicyResults[1].Dump() << std::endl;
+				std::cout << "AMBSSuperLite" << PolicyResults[2].Dump() << std::endl << std::endl;
 				varGroupsMDPs.push_back(mdp_config);
 				varGroupsPoliciesAMBS_Mean.push_back(PolicyResults[0]);
 				varGroupsPoliciesAMBSLite_Mean.push_back(PolicyResults[1]);
+				varGroupsPoliciesAMBSSuperLite_Mean.push_back(PolicyResults[2]);
 				std::string mdp_config_name = "mdp_config_" + std::to_string(exp_id);
 				std::string policy_results_ambs_name = "policy_results_ambs" + std::to_string(exp_id);
 				std::string policy_results_ambslite_name = "policy_results_ambslite" + std::to_string(exp_id);
+				std::string policy_results_ambssuperlite_name = "policy_results_ambssuperlite" + std::to_string(exp_id);
 				totalResultsMDP.Add(std::to_string(exp_id), mdp_config);
 				totalResultsPolicyAMBS.Add(std::to_string(exp_id), PolicyResults[0]);
 				totalResultsPolicyAMBSLite.Add(std::to_string(exp_id), PolicyResults[1]);
-
+				totalResultsPolicyAMBSSuperLite.Add(std::to_string(exp_id), PolicyResults[2]);
 			}
 		}
 	}
 	std::string file_name_save_mdp = "total_results_mdp_alpha05.txt";
 	std::string file_name_save_policy_ambs = "total_results_policy_ambs_alpha05.txt";
 	std::string file_name_save_policy_ambslite = "total_results_policy_ambslite_alpha05.txt";
+	std::string file_name_save_policy_ambssuperlite = "total_results_policy_ambssuperlite_alpha05.txt";
 	totalResultsMDP.SaveToFile(file_name_save_mdp);
 	totalResultsPolicyAMBS.SaveToFile(file_name_save_policy_ambs);
 	totalResultsPolicyAMBSLite.SaveToFile(file_name_save_policy_ambslite);
+	totalResultsPolicyAMBSSuperLite.SaveToFile(file_name_save_policy_ambssuperlite);
 	return 0;
 }

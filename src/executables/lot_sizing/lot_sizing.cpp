@@ -25,14 +25,14 @@ int main() {
 	};
 
 	DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
-	DynaPlex::VarGroup lite_policy_config{
-					{"id",					"ambslite"},
+	DynaPlex::VarGroup super_lite_policy_config{
+					{"id",					"ambssuperlite"},
 					{"inventory_threshold", 1.1},
 					{"backorder_threshold", 0.1},
 					{"setup_threshold",		2}
 	};
-	auto policy = mdp->GetPolicy(lite_policy_config);
-	/*
+	auto policy = mdp->GetPolicy(super_lite_policy_config);
+	
 	VarGroup demonstratorVars;
 	demonstratorVars.Add("max_period_count", 105);
 	auto demonstrator = dp.GetDemonstrator(demonstratorVars);
@@ -45,7 +45,7 @@ int main() {
 	
 
 	return 0;
-	*/
+	/*
 	
 	DynaPlex::VarGroup nn_training{
 		{"early_stopping_patience",25},
@@ -62,10 +62,10 @@ int main() {
 
 	DynaPlex::VarGroup dcl_config{
 		//use defaults everywhere. 
-		{"N",20000},//number of samples
+		{"N",20},//number of samples
 		{"num_gens",num_gens},//number of neural network generations.
-		{"M",1000},//rollouts per action, default is 1000. 
-		{"H",100 },//horizon, i.e. number of steps for each rollout.
+		{"M",100},//rollouts per action, default is 1000. 
+		{"H",10 },//horizon, i.e. number of steps for each rollout.
 		{"nn_architecture",nn_architecture},
 		{"nn_training",nn_training},
 		{"enable_sequential_halving",true},
@@ -102,6 +102,7 @@ int main() {
 		std::cout << "exception: " << e.what() << std::endl;
 	}
 	return 0;
+	*/
 	
 	
 }

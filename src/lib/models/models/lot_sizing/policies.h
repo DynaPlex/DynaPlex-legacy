@@ -36,6 +36,22 @@ namespace DynaPlex::Models {
 			int64_t GetAction(const MDP::State& state) const;
 		};
 
+		class AMBSSuperLitePolicy
+		{
+			//this is the MDP defined inside the current namespace!
+			std::shared_ptr<const MDP> mdp;
+			const VarGroup varGroup;
+			double backorder_threshold;
+			double inventory_threshold;
+			int64_t setup_threshold;
+
+
+		public:
+			AMBSSuperLitePolicy(std::shared_ptr<const MDP> mdp, const DynaPlex::VarGroup& config);
+			int64_t GetAction(const MDP::State& state) const;
+		};
+
+
 	}
 }
 

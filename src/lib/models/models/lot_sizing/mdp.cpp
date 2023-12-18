@@ -565,6 +565,8 @@ namespace DynaPlex::Models {
 				"The heuristic rule used in Van Hezewijk, Dellaert, Van Woensel and Gademann (2023), cannot be used as rollout");
 			registry.Register<AMBSLitePolicy>("ambslite",
 				"The heuristic rule that is a bit less complicated than the one used in Van Hezewijk, Dellaert, Van Woensel and Gademann (2023) and can be used as rollout.");
+			registry.Register<AMBSSuperLitePolicy>("ambssuperlite",
+				"An even lighter policy than the AMBS lite so that it can be used as fast rollout policy");
 		}
 
 		void Register(DynaPlex::Registry& registry)
