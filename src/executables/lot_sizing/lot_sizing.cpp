@@ -19,7 +19,7 @@ int main() {
 		{"initial_mean",			2.0},
 		{"initial_deviation",		1.0},
 		{"smoothingParameter",		0.05},
-		{"backorderThresholdAMBS",	0.2},
+		{"backorderThresholdAMBS",	0.0},
 		{"inventoryThresholdAMBS",	0.5},
 		{"setupThresholdAMBS",		2}
 	};
@@ -27,12 +27,12 @@ int main() {
 	DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
 	DynaPlex::VarGroup lite_policy_config{
 					{"id",					"ambslite"},
-					{"inventory_threshold", 0.5},
-					{"backorder_threshold", 0.2},
+					{"inventory_threshold", 1.1},
+					{"backorder_threshold", 0.1},
 					{"setup_threshold",		2}
 	};
 	auto policy = mdp->GetPolicy(lite_policy_config);
-	
+	/*
 	VarGroup demonstratorVars;
 	demonstratorVars.Add("max_period_count", 105);
 	auto demonstrator = dp.GetDemonstrator(demonstratorVars);
@@ -45,7 +45,8 @@ int main() {
 	
 
 	return 0;
-	/*
+	*/
+	
 	DynaPlex::VarGroup nn_training{
 		{"early_stopping_patience",25},
 		{"mini_batch_size", 64},
@@ -101,6 +102,6 @@ int main() {
 		std::cout << "exception: " << e.what() << std::endl;
 	}
 	return 0;
-	*/
+	
 	
 }

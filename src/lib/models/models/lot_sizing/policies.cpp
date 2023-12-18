@@ -220,6 +220,7 @@ namespace DynaPlex::Models {
 			}
 			else // we are in quantity decision state
 			{
+				actionSelected.number = 0;
 				int64_t remainingCapacity = mdp->capacity - state.used_capacity;
 				int64_t productionQuantity = 0;
 				auto& product = state.SKUs[state.product_currently_set_up];
@@ -231,7 +232,7 @@ namespace DynaPlex::Models {
 						productionQuantity++;
 						remainingCapacity--;
 					}
-					else if (state.new_setups.size() > 0)
+					else 
 					{ // somehow we have to produce due to backorders, but we're already at max inventory
 						// determine potential eoq costs
 						double eoq_costs = mdp->setupCost * product.forecasted_demand / eoq + mdp->holdingCost * eoq / 2;
@@ -251,10 +252,6 @@ namespace DynaPlex::Models {
 						{
 							break;
 						}
-					}
-					else
-					{
-						break;
 					}
 				}
 				std::vector<int64_t> actionQuantities(mdp->ActionsList.begin() + mdp->nrProducts + 1, mdp->ActionsList.end());

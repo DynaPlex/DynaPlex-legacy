@@ -9,11 +9,11 @@ int main() {
 	//retrieve MDP registered under the id string "lost_sales":
 	
 	DynaPlex::VarGroup test_config;
-	test_config.Add("number_of_trajectories", 2); 
+	test_config.Add("number_of_trajectories", 10); 
 
-	std::vector<double> backorderThresholdValues = { 0.0, 0.1 };// , 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0 };
-	std::vector<int64_t> setupThresholdValues = { 1, 2 }; // , 3, 4};
-	std::vector<double> inventoryThresholdValues = { 0.5, 0.6 };//, //, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5};
+	std::vector<double> backorderThresholdValues = { 0.0, 0.1 , 0.2, 0.3, 0.4, 0.5 }; // above 0.5 is really bad
+	std::vector<int64_t> setupThresholdValues = { 1, 2, 3, 4};
+	std::vector<double> inventoryThresholdValues = { 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0};
 
 	int64_t grid_search_num = backorderThresholdValues.size() * setupThresholdValues.size() * inventoryThresholdValues.size();
 	std::vector<DynaPlex::VarGroup> varGroupsMDPs;
@@ -50,10 +50,9 @@ int main() {
 
 				DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
 				std::cout << "New setting --- " << std::to_string(exp_id) << std::endl;
-				std::cout << mdp_config.Dump();
+				std::cout << mdp_config.Dump() << std::endl;
 
 				auto policy_ambs = mdp->GetPolicy("ambs");
-
 				DynaPlex::VarGroup lite_policy_config{
 					{"id",					"ambslite"},
 					{"inventory_threshold", inventoryThreshold},
@@ -65,8 +64,7 @@ int main() {
 
 				auto comparer = dp.GetPolicyComparer(mdp, test_config);
 				std::vector<DynaPlex::VarGroup> PolicyResults = comparer.Compare(policy_ambs, policy_ambslite);
-				
-				std::cout << "AMBS" << PolicyResults[0].Dump() << std::endl << std::endl;
+				std::cout << "AMBS" << PolicyResults[0].Dump() << std::endl;
 				std::cout << "AMBSLite" << PolicyResults[1].Dump() << std::endl << std::endl;
 				varGroupsMDPs.push_back(mdp_config);
 				varGroupsPoliciesAMBS_Mean.push_back(PolicyResults[0]);
