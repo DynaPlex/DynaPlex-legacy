@@ -65,9 +65,9 @@ namespace DynaPlex::Models {
 			// costs of setting up  production should be returned
 			if (!IsAllowedAction(state, action))
 			{				
-				std::cout << "this action should not be allowed." << std::endl;
-				DynaPlex::VarGroup state_info = state.cat.ToVarGroup();
+				DynaPlex::VarGroup state_info = state.ToVarGroup();
 				std::cout << state_info.Dump() << std::endl;
+				std::cout << "this action (" << action << ") should not be allowed." << std::endl;
 				throw DynaPlex::Error("Lot sizing: action not allowed: state.used_capacity");
 			}
 			auto& [type, index] = actions[action];
@@ -137,6 +137,7 @@ namespace DynaPlex::Models {
 			config.Get("inventoryThresholdAMBS", inventoryThresholdAMBS);
 			config.Get("backorderThresholdAMBS", backorderThresholdAMBS);
 			config.Get("setupThresholdAMBS", setupThresholdAMBS);
+			config.Get("runningAMBSPolicy", runningAMBSPolicy);
 			
 			config.GetOrDefault("discount_factor", discount_factor, 1.0);
 			
@@ -233,10 +234,13 @@ namespace DynaPlex::Models {
 			state.cat = StateCategory::AwaitAction(0);
 
 			//Uncomment below statements when you are doing AMBS simulation
-			//std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
-			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
-			//state.last_product_AMBS = std::get<1>(AMBSPlan);
-
+			if (runningAMBSPolicy)
+			{
+				std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
+				state.production_plan_AMBS = std::get<0>(AMBSPlan);
+				state.last_product_AMBS = std::get<1>(AMBSPlan);
+			}
+			
 			// One less event remaining, and starting again with an empty setup list
 			state.remaining_events -= 1;
 			state.new_setups.clear();
@@ -250,7 +254,7 @@ namespace DynaPlex::Models {
 
 		void MDP::GetFeatures(const State& state, DynaPlex::Features& features) const {
 			// the variant where we put currently set up product on top
-			/*
+			
 			auto& prod_ready = state.SKUs[state.product_currently_set_up];
 			if (prod_ready.sku_number != state.product_currently_set_up)
 				throw DynaPlex::Error("lot_sizing : GetFeatures - issue in logic");
@@ -261,15 +265,13 @@ namespace DynaPlex::Models {
 				state.SKUs[i].AddSKUToFeatures(features);
 			}
 
-			*/
-
 			// the variant where we don't do that
 			for (size_t i = 0; i < state.SKUs.size(); i++)
 			{//Add all features again. 
 				state.SKUs[i].AddSKUToFeatures(features);
 			}
 
-			features.Add(state.used_capacity);
+			features.Add(state.remaining_events);
 		}
 		
 		DynaPlex::StateCategory MDP::GetStateCategory(const State& state) const
@@ -297,9 +299,20 @@ namespace DynaPlex::Models {
 			state.cat = StateCategory::AwaitAction(0);
 			state.product_currently_set_up = 0;
 			state.used_capacity = 0;
-			std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
-			state.production_plan_AMBS = std::get<0>(AMBSPlan);
-			state.last_product_AMBS = std::get<1>(AMBSPlan);
+			if (runningAMBSPolicy)
+			{
+				std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
+				state.production_plan_AMBS = std::get<0>(AMBSPlan);
+				state.last_product_AMBS = std::get<1>(AMBSPlan);
+			}
+			else // initialized to zero
+			{
+				for (size_t i = 0; i < nrProducts; i++)
+				{
+					state.production_plan_AMBS.push_back(0);
+				}
+				state.last_product_AMBS = 0;
+			}
 			state.remaining_events = 100;
 			
 			return state;

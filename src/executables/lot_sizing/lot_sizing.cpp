@@ -21,19 +21,20 @@ int main() {
 		{"smoothingParameter",		0.05},
 		{"backorderThresholdAMBS",	0.0},
 		{"inventoryThresholdAMBS",	0.5},
-		{"setupThresholdAMBS",		2}
+		{"setupThresholdAMBS",		2},
+		{"runningAMBSPolicy",		false }
 	};
 
 	DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
 	DynaPlex::VarGroup super_lite_policy_config{
 					{"id",					"ambssuperlite"},
-					{"mean_demand", 1.1},
-					{"sigma_demand", 1.2},
-					{"eoq_factor", 0.5},
-					{"setup_threshold",		2}
+					{"inventory_threshold", 0.7},
+					{"backorder_threshold", 0.8},
+					{"setup_threshold",		1}
 	};
 	auto policy = mdp->GetPolicy(super_lite_policy_config);
 	
+	/*
 	VarGroup demonstratorVars;
 	demonstratorVars.Add("max_period_count", 105);
 	auto demonstrator = dp.GetDemonstrator(demonstratorVars);
@@ -46,7 +47,7 @@ int main() {
 	
 
 	return 0;
-	/*
+	*/
 	
 	DynaPlex::VarGroup nn_training{
 		{"early_stopping_patience",25},
@@ -63,7 +64,7 @@ int main() {
 
 	DynaPlex::VarGroup dcl_config{
 		//use defaults everywhere. 
-		{"N",20},//number of samples
+		{"N",100},//number of samples
 		{"num_gens",num_gens},//number of neural network generations.
 		{"M",100},//rollouts per action, default is 1000. 
 		{"H",10 },//horizon, i.e. number of steps for each rollout.
@@ -103,7 +104,7 @@ int main() {
 		std::cout << "exception: " << e.what() << std::endl;
 	}
 	return 0;
-	*/
+	
 	
 	
 }

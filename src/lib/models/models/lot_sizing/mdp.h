@@ -18,6 +18,7 @@ namespace DynaPlex::Models {
 			//Other MDP variables:
 			double penaltyCost, holdingCost, setupCost, initialForecast, initialSigma, smoothingParameter, inventoryThresholdAMBS, backorderThresholdAMBS;
 			int64_t setupTime, capacity, nrProducts, setupThresholdAMBS;
+			bool runningAMBSPolicy;
 
 			struct SKU
 			{

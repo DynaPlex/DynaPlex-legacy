@@ -285,9 +285,8 @@ namespace DynaPlex::Models {
 		AMBSSuperLitePolicy::AMBSSuperLitePolicy(std::shared_ptr<const MDP> mdp, const DynaPlex::VarGroup& config)
 			:mdp{ mdp }
 		{
-			config.GetOrDefault("mean_demand", mean_demand, 1.0);
-			config.GetOrDefault("sigma_demand", sigma_demand, 0.5);
-			config.GetOrDefault("eoq_factor", eoq_factor, 1.0);
+			config.GetOrDefault("backorder_threshold", backorder_threshold, 0.2);
+			config.GetOrDefault("inventory_threshold", inventory_threshold, 0.2);
 			config.GetOrDefault("setup_threshold", setup_threshold, 2);
 		}
 
@@ -317,7 +316,7 @@ namespace DynaPlex::Models {
 							int64_t eoq = static_cast<int64_t>(std::ceil(std::sqrt(2 * product.forecasted_demand * mdp->setupCost / mdp->holdingCost)));
 
 							// determine potential eoq costs
-							double safety_stock_level = mean_demand * product.forecasted_demand + sigma_demand * product.forecasted_deviation;
+							double safety_stock_level = backorder_threshold * product.forecasted_demand;
 							if (static_cast<double>(product.inventory_level) >= safety_stock_level)
 							{
 								products_below_safety.push_back(0.0);
@@ -369,9 +368,9 @@ namespace DynaPlex::Models {
 				int64_t remainingCapacity = mdp->capacity - state.used_capacity;
 				int64_t productionQuantity;
 				auto& product = state.SKUs[state.product_currently_set_up];
-				int64_t order_quantity = static_cast<int64_t>(std::ceil(eoq_factor * std::sqrt(2 * product.forecasted_demand * mdp->setupCost / mdp->holdingCost)));
-				int64_t safety_stock_level = static_cast<int64_t>(ceil(mean_demand * product.forecasted_demand + sigma_demand * product.forecasted_deviation));
-				int64_t desired_production_quantity = safety_stock_level + order_quantity - product.inventory_level;
+				int64_t order_quantity = static_cast<int64_t>(std::ceil(inventory_threshold * std::sqrt(2 * product.forecasted_demand * mdp->setupCost / mdp->holdingCost)));
+				int64_t safety_stock_level = static_cast<int64_t>(std::ceil(backorder_threshold * product.forecasted_demand));
+				int64_t desired_production_quantity = std::max(safety_stock_level + order_quantity - product.inventory_level, static_cast<int64_t>(1));
 				if (desired_production_quantity > remainingCapacity)
 				{
 					productionQuantity = remainingCapacity;
