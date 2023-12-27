@@ -27,8 +27,9 @@ int main() {
 	DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
 	DynaPlex::VarGroup super_lite_policy_config{
 					{"id",					"ambssuperlite"},
-					{"inventory_threshold", 1.1},
-					{"backorder_threshold", 0.1},
+					{"mean_demand", 1.1},
+					{"sigma_demand", 1.2},
+					{"eoq_factor", 0.5},
 					{"setup_threshold",		2}
 	};
 	auto policy = mdp->GetPolicy(super_lite_policy_config);

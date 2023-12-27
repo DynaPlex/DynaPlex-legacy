@@ -285,9 +285,10 @@ namespace DynaPlex::Models {
 		AMBSSuperLitePolicy::AMBSSuperLitePolicy(std::shared_ptr<const MDP> mdp, const DynaPlex::VarGroup& config)
 			:mdp{ mdp }
 		{
-			config.GetOrDefault("backorder_threshold", backorder_threshold, 0.2);
-			config.GetOrDefault("inventory_threshold", inventory_threshold, 0.2);
-			config.GetOrDefault("setup_threshold", setup_threshold, 0.2);
+			config.GetOrDefault("mean_demand", mean_demand, 1.0);
+			config.GetOrDefault("sigma_demand", sigma_demand, 0.5);
+			config.GetOrDefault("eoq_factor", eoq_factor, 1.0);
+			config.GetOrDefault("setup_threshold", setup_threshold, 2);
 		}
 
 		int64_t AMBSSuperLitePolicy::GetAction(const MDP::State& state) const
@@ -301,8 +302,8 @@ namespace DynaPlex::Models {
 				if (state.new_setups.size() < setup_threshold)
 				{
 					std::vector<int64_t> products_not_produced_yet; // economic order quantity per sku
-					std::vector<double> ebo_exceeded_sku;
-					ebo_exceeded_sku.reserve(mdp->nrProducts);
+					std::vector<double> products_below_safety;
+					products_below_safety.reserve(mdp->nrProducts);
 
 					// compute economic order quantities and associated costs per product, needed to determine threshold
 					// also compute demand distributions to avoid recomputing this at each step
@@ -316,14 +317,19 @@ namespace DynaPlex::Models {
 							int64_t eoq = static_cast<int64_t>(std::ceil(std::sqrt(2 * product.forecasted_demand * mdp->setupCost / mdp->holdingCost)));
 
 							// determine potential eoq costs
-							double eoq_costs = mdp->setupCost * product.forecasted_demand / eoq + mdp->holdingCost * eoq / 2;
-
-							double backorders_exceeding_threshold = std::max(backorder_threshold * eoq_costs - product.inventory_level, 0.0);
-							ebo_exceeded_sku.push_back(backorders_exceeding_threshold);
+							double safety_stock_level = mean_demand * product.forecasted_demand + sigma_demand * product.forecasted_deviation;
+							if (static_cast<double>(product.inventory_level) >= safety_stock_level)
+							{
+								products_below_safety.push_back(0.0);
+							}
+							else
+							{
+								products_below_safety.push_back((safety_stock_level - static_cast<double>(product.inventory_level)) / product.forecasted_demand);
+							}
 						}
 						else
 						{
-							ebo_exceeded_sku.push_back(0.0);
+							products_below_safety.push_back(0.0);
 						}
 					}
 
@@ -336,31 +342,15 @@ namespace DynaPlex::Models {
 					else
 					{
 						// if there is a product that exceeds the backorder cost threshold, produce it
-						if (*std::max_element(ebo_exceeded_sku.begin(), ebo_exceeded_sku.end()) > 0.0)
+						if (*std::max_element(products_below_safety.begin(), products_below_safety.end()) > 0.0)
 						{
 							// find the product with largest gap to threshold
-							auto maxElementIterator = std::max_element(ebo_exceeded_sku.begin(), ebo_exceeded_sku.end());
-							int64_t product_with_largest_gap = std::distance(ebo_exceeded_sku.begin(), maxElementIterator);
+							auto maxElementIterator = std::max_element(products_below_safety.begin(), products_below_safety.end());
+							int64_t product_with_largest_gap = std::distance(products_below_safety.begin(), maxElementIterator);
 
 							actionSelected.type = MDP::ActionType::ProductSelection;
 							actionSelected.number = product_with_largest_gap;
 							actionIndex = product_with_largest_gap;
-						}
-					}
-				}
-
-				// produce currently set up product if it hasn't been produced yet and no backorders needed
-				if (actionIndex == -1)
-				{ // only produce the currently produced item until max, if it hasn't been produced yet
-					auto& product = state.SKUs[state.product_currently_set_up];
-					int64_t eoq = static_cast<int64_t>(std::ceil(std::sqrt(2 * product.forecasted_demand * mdp->setupCost / mdp->holdingCost)));
-					if (product.production_quantity == 0)
-					{
-						if (product.inventory_level + 1 < inventory_threshold * static_cast<double>(eoq))
-						{
-							actionSelected.type = MDP::ActionType::ProductSelection;
-							actionSelected.number = state.product_currently_set_up;
-							actionIndex = state.product_currently_set_up;
 						}
 					}
 				}
@@ -377,38 +367,20 @@ namespace DynaPlex::Models {
 			{
 				actionSelected.number = 0;
 				int64_t remainingCapacity = mdp->capacity - state.used_capacity;
-				int64_t productionQuantity = 0;
+				int64_t productionQuantity;
 				auto& product = state.SKUs[state.product_currently_set_up];
-				int64_t eoq = static_cast<int64_t>(std::ceil(std::sqrt(2 * product.forecasted_demand * mdp->setupCost / mdp->holdingCost)));
-				while (remainingCapacity > 0)
+				int64_t order_quantity = static_cast<int64_t>(std::ceil(eoq_factor * std::sqrt(2 * product.forecasted_demand * mdp->setupCost / mdp->holdingCost)));
+				int64_t safety_stock_level = static_cast<int64_t>(ceil(mean_demand * product.forecasted_demand + sigma_demand * product.forecasted_deviation));
+				int64_t desired_production_quantity = safety_stock_level + order_quantity - product.inventory_level;
+				if (desired_production_quantity > remainingCapacity)
 				{
-					if (product.inventory_level + productionQuantity + 1 < inventory_threshold * static_cast<double>(eoq))
-					{
-						productionQuantity++;
-						remainingCapacity--;
-					}
-					else
-					{ // somehow we have to produce due to backorders, but we're already at max inventory
-						// determine potential eoq costs
-						double eoq_costs = mdp->setupCost * product.forecasted_demand / eoq + mdp->holdingCost * eoq / 2;
-
-						// determine demand distributions
-						DynaPlex::DiscreteDist sku_demand_dist = DynaPlex::DiscreteDist::GetAdanEenigeResingDist(product.forecasted_demand,
-							product.forecasted_deviation);
-
-						double expected_backorders = mdp->CalculateExpectedBacklogCosts(product.inventory_level + productionQuantity, sku_demand_dist.QuantityProbabilities());
-						double backorders_exceeding_threshold = std::max(expected_backorders - backorder_threshold * eoq_costs, 0.0);
-						if (backorders_exceeding_threshold > 0.0)
-						{
-							productionQuantity++;
-							remainingCapacity--;
-						}
-						else
-						{
-							break;
-						}
-					}
+					productionQuantity = remainingCapacity;
 				}
+				else 
+				{
+					productionQuantity = desired_production_quantity;
+				}
+
 				std::vector<int64_t> actionQuantities(mdp->ActionsList.begin() + mdp->nrProducts + 1, mdp->ActionsList.end());
 				// make sure that the production quantity is rounded to the nearest integer that is possible
 				if (productionQuantity <= 20)

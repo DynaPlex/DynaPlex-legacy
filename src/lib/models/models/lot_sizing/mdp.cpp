@@ -233,9 +233,9 @@ namespace DynaPlex::Models {
 			state.cat = StateCategory::AwaitAction(0);
 
 			//Uncomment below statements when you are doing AMBS simulation
-			std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
-			state.production_plan_AMBS = std::get<0>(AMBSPlan);
-			state.last_product_AMBS = std::get<1>(AMBSPlan);
+			//std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
+			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
+			//state.last_product_AMBS = std::get<1>(AMBSPlan);
 
 			// One less event remaining, and starting again with an empty setup list
 			state.remaining_events -= 1;

@@ -41,8 +41,9 @@ namespace DynaPlex::Models {
 			//this is the MDP defined inside the current namespace!
 			std::shared_ptr<const MDP> mdp;
 			const VarGroup varGroup;
-			double backorder_threshold;
-			double inventory_threshold;
+			double mean_demand;
+			double sigma_demand;
+			double eoq_factor;
 			int64_t setup_threshold;
 
 
