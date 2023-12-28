@@ -63,9 +63,9 @@ int main() {
 
 	DynaPlex::VarGroup dcl_config{
 		//use defaults everywhere. 
-		{"N",40000},//number of samples
+		{"N",20000},//number of samples
 		{"num_gens",num_gens},//number of neural network generations.
-		{"M",2000},//rollouts per action, default is 1000. 
+		{"M",1000},//rollouts per action, default is 1000. 
 		{"H",50 },//horizon, i.e. number of steps for each rollout.
 		{"nn_architecture",nn_architecture},
 		{"nn_training",nn_training},

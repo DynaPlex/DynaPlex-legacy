@@ -86,6 +86,18 @@ namespace DynaPlex::Models {
 				else
 				{
 					state.product_currently_set_up = index;
+					for (int64_t i = 0; i < nrProducts; i++)
+					{
+						auto& product = state.SKUs[i];
+						if (product.sku_number == state.product_currently_set_up)
+						{
+							product.setup_indicator = 1;
+						}
+						else
+						{
+							product.setup_indicator = 0;
+						}
+					}
 					state.used_capacity += setupTime;
 					state.new_setups.push_back(index);
 					if (state.used_capacity >= capacity)
@@ -251,12 +263,13 @@ namespace DynaPlex::Models {
 
 		void MDP::GetFeatures(const State& state, DynaPlex::Features& features) const {
 			// the variant where we put currently set up product on top
-			//features.Add(state.product_currently_set_up / nrProducts);
+			//features.Add(state.product_currently_set_up);
+			
 			auto& prod_ready = state.SKUs[state.product_currently_set_up];
 			if (prod_ready.sku_number != state.product_currently_set_up)
 				throw DynaPlex::Error("lot_sizing : GetFeatures - issue in logic");
 			prod_ready.AddSKUToFeatures(features);
-		
+			
 			for (size_t i = 0; i < state.SKUs.size(); i++)
 			{//Add all features again. 
 				state.SKUs[i].AddSKUToFeatures(features);
@@ -297,9 +310,21 @@ namespace DynaPlex::Models {
 			//we start with selecting a product to produce
 			state.cat = StateCategory::AwaitAction(0);
 			state.product_currently_set_up = 0;
+			for (int64_t i = 0; i < nrProducts; i++)
+			{
+				auto& product = state.SKUs[i];
+				if (product.sku_number == state.product_currently_set_up)
+				{
+					product.setup_indicator = 1;
+				}
+				else
+				{
+					product.setup_indicator = 0;
+				}
+			}
 			state.used_capacity = 0;
 			
-			// depending on if you run AMBS heuristic
+			// uncomment on if you run AMBS heuristic
 			//std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
 			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
 			//state.last_product_AMBS = std::get<1>(AMBSPlan);

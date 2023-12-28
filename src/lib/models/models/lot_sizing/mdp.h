@@ -26,13 +26,15 @@ namespace DynaPlex::Models {
 				double forecasted_deviation;
 				int64_t inventory_level;
 				int64_t production_quantity;
+				int64_t setup_indicator;
 
 				void AddSKUToFeatures(DynaPlex::Features& feats) const
 				{
-					feats.Add(forecasted_demand);
-					feats.Add(forecasted_deviation);
-					feats.Add(inventory_level);
-					feats.Add(production_quantity);
+					//feats.Add(forecasted_demand);
+					//feats.Add(forecasted_deviation);
+					feats.Add(inventory_level + production_quantity);
+					//feats.Add(production_quantity);
+					feats.Add(setup_indicator);
 				}
 
 				DynaPlex::VarGroup ToVarGroup() const {
@@ -42,6 +44,7 @@ namespace DynaPlex::Models {
 					vars.Add("forecasted_deviation", forecasted_deviation);
 					vars.Add("inventory_level", inventory_level);
 					vars.Add("production_quantity", production_quantity);
+					vars.Add("setup_indicator", setup_indicator);
 					return vars;
 				}
 				SKU() {}
@@ -53,6 +56,7 @@ namespace DynaPlex::Models {
 					vars.Get("forecasted_deviation", forecasted_deviation);
 					vars.Get("inventory_level", inventory_level);
 					vars.Get("production_quantity", production_quantity);
+					vars.Get("setup_indicator", setup_indicator);
 				}
 				bool operator==(const SKU& other) const = default;
 

@@ -65,8 +65,8 @@ int main() {
 	}
 	
 	// name everything with [nrProducts]_[low/high var]_[alpha]
-	std::string file_name_policy_parameters = "total_results_policy_parameters_5_low_0_ambs.txt";
-	std::string file_name_save_policy_results =	"total_results_policy_5_low_0_ambs.txt";
+	std::string file_name_policy_parameters = "total_results_policy_parameters_5_mid_0_ambs_poisson.txt";
+	std::string file_name_save_policy_results =	"total_results_policy_5_mid_0_ambs_poisson.txt";
 	totalResultsPolicyParameters.SaveToFile(file_name_policy_parameters);
 	totalResultsPolicy.SaveToFile(file_name_save_policy_results);
 
