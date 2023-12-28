@@ -7,12 +7,12 @@ int main() {
 
 	auto& dp = DynaPlexProvider::Get();	
 	DynaPlex::VarGroup test_config;
-	test_config.Add("number_of_trajectories", 10000); 
+	test_config.Add("number_of_trajectories", 100); 
 
 	// Grid search for heuristics
-	std::vector<double> backorderThresholdValues = { 0.8 }; // 0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0}; // above 0.5 is really bad
-	std::vector<int64_t> setupThresholdValues = { 1 };// , 3, 4};
-	std::vector<double> inventoryThresholdValues = { 0.7 }; // , 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0};
+	std::vector<double> backorderThresholdValues = { 0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0}; // above 0.5 is really bad
+	std::vector<int64_t> setupThresholdValues = { 1, 2 , 3, 4};
+	std::vector<double> inventoryThresholdValues = { 0.5, 0.6 ,0.7 , 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0};
 	int64_t grid_search_num = backorderThresholdValues.size() * setupThresholdValues.size() * inventoryThresholdValues.size();
 	
 	// creating vargroups
@@ -38,8 +38,7 @@ int main() {
 					{"smoothingParameter",		0.0},
 					{"backorderThresholdAMBS",	backorderThreshold},
 					{"inventoryThresholdAMBS",	inventoryThreshold},
-					{"setupThresholdAMBS",		setupThreshold},
-					{"runningAMBSPolicy",		false }
+					{"setupThresholdAMBS",		setupThreshold }
 				};
 
 				DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
@@ -48,12 +47,12 @@ int main() {
 
 				// Choose the policy
 				DynaPlex::VarGroup policy_config{
-					{"id",					"ambssuperlite"},
+					{"id",					"ambs"},
 					{"inventory_threshold", inventoryThreshold},
 					{"backorder_threshold", backorderThreshold},
 					{"setup_threshold",		setupThreshold}
 				};
-				auto heuristic_policy = mdp->GetPolicy(policy_config);
+				auto heuristic_policy = mdp->GetPolicy("ambs");
 				
 				// Create the results
 				auto comparer = dp.GetPolicyComparer(mdp, test_config);
@@ -66,8 +65,8 @@ int main() {
 	}
 	
 	// name everything with [nrProducts]_[low/high var]_[alpha]
-	std::string file_name_policy_parameters = "total_results_policy_parameters_5_low_0.txt";
-	std::string file_name_save_policy_results =	"total_results_policy_5_low_0.txt";
+	std::string file_name_policy_parameters = "total_results_policy_parameters_5_low_0_ambs.txt";
+	std::string file_name_save_policy_results =	"total_results_policy_5_low_0_ambs.txt";
 	totalResultsPolicyParameters.SaveToFile(file_name_policy_parameters);
 	totalResultsPolicy.SaveToFile(file_name_save_policy_results);
 
