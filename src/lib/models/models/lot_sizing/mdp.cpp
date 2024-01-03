@@ -162,17 +162,18 @@ namespace DynaPlex::Models {
 			actions.push_back({ ActionType::Pass,0 });
 			ActionsList.push_back(0);
 
-			for (int64_t j = 1; j <= capacity; )
+			for (int64_t j = 1; j <= capacity; j++)
 			{
 				ActionsList.push_back(j);
 				actions.push_back({ ActionType::QuantitySelection,j });
-				if (j < 20) {
+				/*
+				if (j < 60) {
 					j += 1;
 				}
-				else if (j < 30) {
+				else if (j < 70) {
 					j += 2;
 				}
-				else if (j < 50) {
+				else if (j < 80) {
 					j += 5;
 				}
 				else if (j < 100) {
@@ -184,6 +185,7 @@ namespace DynaPlex::Models {
 				else {
 					j += 100;
 				}
+				*/
 			}
 		}
 
@@ -191,7 +193,7 @@ namespace DynaPlex::Models {
 			// For every product, generating the demand based on adans distribution
 			std::vector<int64_t> demand_vector;
 			for (int product = 0; product < nrProducts; product++) {
-				int64_t demand = DynaPlex::DiscreteDist::GetPoissonSample(state.SKUs[product].forecasted_demand, rng);
+				int64_t demand = DynaPlex::DiscreteDist::GetAdanEenigeResingSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
 				//DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetAdanEenigeResingDist(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation);
 				//int64_t demand = demand_dist.GetSample(rng);
 				demand_vector.push_back(demand);
@@ -323,12 +325,7 @@ namespace DynaPlex::Models {
 				}
 			}
 			state.used_capacity = 0;
-			
-			// uncomment on if you run AMBS heuristic
-			//std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
-			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
-			//state.last_product_AMBS = std::get<1>(AMBSPlan);
-			
+
 			// initialized to zero
 			for (size_t i = 0; i < nrProducts; i++)
 			{
@@ -336,6 +333,13 @@ namespace DynaPlex::Models {
 			}
 			state.last_product_AMBS = 0;
 			
+			// uncomment on if you run AMBS heuristic
+			//std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
+			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
+			//state.last_product_AMBS = std::get<1>(AMBSPlan);
+			
+			
+
 			state.remaining_events = 100;
 			
 			return state;

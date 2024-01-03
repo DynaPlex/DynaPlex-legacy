@@ -30,10 +30,10 @@ namespace DynaPlex::Models {
 
 				void AddSKUToFeatures(DynaPlex::Features& feats) const
 				{
-					//feats.Add(forecasted_demand);
-					//feats.Add(forecasted_deviation);
-					feats.Add(inventory_level + production_quantity);
-					//feats.Add(production_quantity);
+					feats.Add(forecasted_demand);
+					feats.Add(forecasted_deviation);
+					feats.Add(inventory_level);
+					feats.Add(production_quantity);
 					feats.Add(setup_indicator);
 				}
 

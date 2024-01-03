@@ -76,16 +76,18 @@ namespace DynaPlex::Models {
 			{
 				actionSelected.type = MDP::ActionType::QuantitySelection;
 				int64_t productionQuantity = state.production_plan_AMBS[state.product_currently_set_up];
+				actionSelected.number = productionQuantity;
+				/*
 				std::vector<int64_t> actionQuantities(mdp->ActionsList.begin() + mdp->nrProducts + 1, mdp->ActionsList.end());
 				// make sure that the production quantity is rounded to the nearest integer that is possible
-				if (productionQuantity <= 20) 
+				if (productionQuantity <= 60) 
 				{
 					actionSelected.number = productionQuantity;
 				}
 				else 
 				{
-					int64_t ClosestIndex = 20;
-					for (int64_t i = 21; i < actionQuantities.size(); i++) {
+					int64_t ClosestIndex = 60;
+					for (int64_t i = 61; i < actionQuantities.size(); i++) {
 						if (actionQuantities[i] <= productionQuantity) 
 						{
 							ClosestIndex = i;
@@ -93,6 +95,7 @@ namespace DynaPlex::Models {
 					}
 					actionSelected.number = ClosestIndex;
 				}
+				*/
 				actionIndex = actionSelected.number + mdp->nrProducts;
 			}
 			else
@@ -256,14 +259,14 @@ namespace DynaPlex::Models {
 				}
 				std::vector<int64_t> actionQuantities(mdp->ActionsList.begin() + mdp->nrProducts + 1, mdp->ActionsList.end());
 				// make sure that the production quantity is rounded to the nearest integer that is possible
-				if (productionQuantity <= 20)
+				if (productionQuantity <= 60)
 				{
 					actionSelected.number = productionQuantity;
 				}
 				else
 				{
-					int64_t ClosestIndex = 20;
-					for (int64_t i = 21; i < actionQuantities.size(); i++) {
+					int64_t ClosestIndex = 60;
+					for (int64_t i = 61; i < actionQuantities.size(); i++) {
 						if (actionQuantities[i] <= productionQuantity)
 						{
 							ClosestIndex = i;
@@ -316,7 +319,7 @@ namespace DynaPlex::Models {
 							int64_t eoq = static_cast<int64_t>(std::ceil(std::sqrt(2 * product.forecasted_demand * mdp->setupCost / mdp->holdingCost)));
 
 							// determine potential eoq costs
-							double safety_stock_level = backorder_threshold * product.forecasted_demand;
+							double safety_stock_level = product.forecasted_demand + backorder_threshold * product.forecasted_deviation;
 							if (static_cast<double>(product.inventory_level) >= safety_stock_level)
 							{
 								products_below_safety.push_back(0.0);
@@ -351,6 +354,23 @@ namespace DynaPlex::Models {
 							actionSelected.number = product_with_largest_gap;
 							actionIndex = product_with_largest_gap;
 						}
+						else
+						{ // if the current product hasn't been produced yet
+							auto& product = state.SKUs[state.product_currently_set_up];
+							if (product.production_quantity == 0)
+							{
+								int64_t order_quantity = static_cast<int64_t>(std::ceil(inventory_threshold * std::sqrt(2 * product.forecasted_demand * mdp->setupCost / mdp->holdingCost)));
+								int64_t safety_stock_level = static_cast<int64_t>(std::ceil(product.forecasted_demand + backorder_threshold * product.forecasted_deviation));
+								int64_t desired_production_quantity = safety_stock_level + order_quantity - (product.inventory_level + product.production_quantity);
+								if (desired_production_quantity > 0)
+								{
+									actionSelected.type = MDP::ActionType::ProductSelection;
+									actionSelected.number = state.product_currently_set_up;
+									actionIndex = state.product_currently_set_up;
+								}
+							}
+
+						}
 					}
 				}
 
@@ -369,7 +389,7 @@ namespace DynaPlex::Models {
 				int64_t productionQuantity;
 				auto& product = state.SKUs[state.product_currently_set_up];
 				int64_t order_quantity = static_cast<int64_t>(std::ceil(inventory_threshold * std::sqrt(2 * product.forecasted_demand * mdp->setupCost / mdp->holdingCost)));
-				int64_t safety_stock_level = static_cast<int64_t>(std::ceil(backorder_threshold * product.forecasted_demand));
+				int64_t safety_stock_level = static_cast<int64_t>(std::ceil(product.forecasted_demand + backorder_threshold * product.forecasted_deviation));
 				int64_t desired_production_quantity = std::max(safety_stock_level + order_quantity - product.inventory_level, static_cast<int64_t>(1));
 				if (desired_production_quantity > remainingCapacity)
 				{
@@ -379,17 +399,18 @@ namespace DynaPlex::Models {
 				{
 					productionQuantity = desired_production_quantity;
 				}
-
+				actionSelected.number = productionQuantity;
+				/*
 				std::vector<int64_t> actionQuantities(mdp->ActionsList.begin() + mdp->nrProducts + 1, mdp->ActionsList.end());
 				// make sure that the production quantity is rounded to the nearest integer that is possible
-				if (productionQuantity <= 20)
+				if (productionQuantity <= 60)
 				{
 					actionSelected.number = productionQuantity;
 				}
 				else
 				{
-					int64_t ClosestIndex = 20;
-					for (int64_t i = 21; i < actionQuantities.size(); i++) {
+					int64_t ClosestIndex = 60;
+					for (int64_t i = 61; i < actionQuantities.size(); i++) {
 						if (actionQuantities[i] <= productionQuantity)
 						{
 							ClosestIndex = i;
@@ -401,6 +422,7 @@ namespace DynaPlex::Models {
 				{
 					throw DynaPlex::Error("Somehow ended up selecting a product for which we don't want to produce anything due to inventory threshold");
 				}
+				*/
 				actionIndex = actionSelected.number + mdp->nrProducts;
 			}
 

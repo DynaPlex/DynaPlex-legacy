@@ -18,18 +18,18 @@ int main() {
 		{"discount_factor",			1.0},
 		{"initial_mean",			2.0},
 		{"initial_deviation",		1.0},
-		{"smoothingParameter",		0.0},
+		{"smoothingParameter",		0.05},
 		{"backorderThresholdAMBS",	0.0},
-		{"inventoryThresholdAMBS",	0.5},
+		{"inventoryThresholdAMBS",	0.8},
 		{"setupThresholdAMBS",		2}
 	};
 
 	DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
 	DynaPlex::VarGroup super_lite_policy_config{
 					{"id",					"ambssuperlite"},
-					{"inventory_threshold", 0.7},
-					{"backorder_threshold", 0.8},
-					{"setup_threshold",		1}
+					{"inventory_threshold", 0.9},
+					{"backorder_threshold", 0.0},
+					{"setup_threshold",		2}
 	};
 	auto policy = mdp->GetPolicy(super_lite_policy_config);
 	
@@ -43,10 +43,19 @@ int main() {
 	{
 		std::cout << vargroup.Dump(1) << std::endl;
 	}
+	DynaPlex::VarGroup test_config;
+	test_config.Add("number_of_trajectories", 100);
+
+	auto heuristic_policy = mdp->GetPolicy(super_lite_policy_config);
+
+	// Create the results
+	auto comparer = dp.GetPolicyComparer(mdp, test_config);
+	DynaPlex::VarGroup PolicyResults = comparer.Assess(heuristic_policy);
 	
 
 	return 0;
 	*/
+	
 	
 	DynaPlex::VarGroup nn_training{
 		{"early_stopping_patience",25},
@@ -63,7 +72,7 @@ int main() {
 
 	DynaPlex::VarGroup dcl_config{
 		//use defaults everywhere. 
-		{"N",20000},//number of samples
+		{"N",25000},//number of samples
 		{"num_gens",num_gens},//number of neural network generations.
 		{"M",1000},//rollouts per action, default is 1000. 
 		{"H",50 },//horizon, i.e. number of steps for each rollout.
@@ -103,7 +112,6 @@ int main() {
 		std::cout << "exception: " << e.what() << std::endl;
 	}
 	return 0;
-	
 	
 	
 }
