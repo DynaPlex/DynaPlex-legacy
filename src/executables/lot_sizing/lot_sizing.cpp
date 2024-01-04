@@ -68,11 +68,11 @@ int main() {
 		{"type","mlp"},//mlp - multi-layer-perceptron. 
 		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{256,128,128,128}}//Note: Input/output layer sizes are determined by MDP. 
 	};
-	int64_t num_gens=4;
+	int64_t num_gens=1;
 
 	DynaPlex::VarGroup dcl_config{
 		//use defaults everywhere. 
-		{"N",25000},//number of samples
+		{"N",100},//number of samples
 		{"num_gens",num_gens},//number of neural network generations.
 		{"M",1000},//rollouts per action, default is 1000. 
 		{"H",50 },//horizon, i.e. number of steps for each rollout.
@@ -98,9 +98,10 @@ int main() {
 		//auto first = dcl.GetPolicy(1);
 		//This gets all trained policy, as well as the initial policy, in a vector:
 		auto policies = dcl.GetPolicies();
-
+		DynaPlex::VarGroup test_config;
+		test_config.Add("number_of_trajectories", 10000);
 		//Compare the various trained policies:
-		auto comparer = dp.GetPolicyComparer(mdp);
+		auto comparer = dp.GetPolicyComparer(mdp, test_config);
 		auto comparison = comparer.Compare(policies);
 		for (auto& VarGroup : comparison)
 		{

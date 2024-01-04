@@ -284,8 +284,8 @@ namespace DynaPlex::Models {
 				state.SKUs[i].AddSKUToFeatures(features);
 			}
 			*/
-
-			features.Add(state.remaining_events);
+			features.Add(state.used_capacity);
+			//features.Add(state.remaining_events);
 		}
 		
 		DynaPlex::StateCategory MDP::GetStateCategory(const State& state) const
