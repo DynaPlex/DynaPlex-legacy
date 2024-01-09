@@ -81,6 +81,9 @@ namespace DynaPlex::Models {
 				std::vector<int64_t> production_plan_AMBS;
 				int64_t remaining_events;
 				std::vector<int64_t> new_setups;
+				int64_t period_setup_costs;
+				int64_t period_backorder_costs;
+				int64_t period_holding_costs;
 				
 				//declaration; for definition see mdp.cpp:
 				DynaPlex::VarGroup ToVarGroup() const;

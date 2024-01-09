@@ -100,6 +100,7 @@ namespace DynaPlex::Models {
 					}
 					state.used_capacity += setupTime;
 					state.new_setups.push_back(index);
+					state.period_setup_costs += setupCost;
 					if (state.used_capacity >= capacity)
 						state.cat = StateCategory::AwaitEvent();
 					else
@@ -205,6 +206,8 @@ namespace DynaPlex::Models {
 		double MDP::ModifyStateWithEvent(State& state,const MDP::Event& event) const
 		{
 			double reward = 0.0;
+			state.period_holding_costs = 0;
+			state.period_backorder_costs = 0;
 			for (int product_id = 0; product_id < nrProducts; product_id++) {
 				// add production and deduct demand
 				auto& product = state.SKUs[product_id];
@@ -225,10 +228,12 @@ namespace DynaPlex::Models {
 				if (product.inventory_level >= 0)
 				{
 					reward += holdingCost * product.inventory_level;
+					state.period_holding_costs += holdingCost * product.inventory_level;
 				}
 				else
 				{
 					reward += penaltyCost * (-product.inventory_level);
+					state.period_backorder_costs += penaltyCost * (-product.inventory_level);
 				}
 			}
 
@@ -255,6 +260,7 @@ namespace DynaPlex::Models {
 			// One less event remaining, and starting again with an empty setup list
 			state.remaining_events -= 1;
 			state.new_setups.clear();
+			state.period_setup_costs = 0;
 
 			if (state.remaining_events == 0)
 			{

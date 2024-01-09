@@ -1,5 +1,7 @@
 ﻿#include <iostream>
 #include "dynaplex/dynaplexprovider.h"
+#include "dynaplex/retrievestate.h"
+#include "dynaplex/models/lot_sizing/mdp.h"
 
 using namespace DynaPlex;
 
@@ -162,10 +164,87 @@ void ShowTrace() {
 	DynaPlex::VarGroup PolicyResults = comparer.Assess(heuristic_policy);
 }
 
+void GetPolicyKPIs() {
+	auto& dp = DynaPlexProvider::Get();
+	auto& system = dp.System();
+
+	DynaPlex::VarGroup mdp_config{
+		{"id",						"lot_sizing"},
+		{"penaltyCost",				9.0},
+		{"holdingCost",				1.0},
+		{"setupCost",				100.0},
+		{"setupTime",				1},
+		{"capacity",				15},
+		{"nrProducts",				5},
+		{"discount_factor",			1.0},
+		{"initial_mean",			2.0},
+		{"initial_deviation",		1.0},
+		{"smoothingParameter",		0.05},
+		{"backorderThresholdAMBS",	0.0},
+		{"inventoryThresholdAMBS",	0.8},
+		{"setupThresholdAMBS",		2}
+	};
+
+	int64_t nrTrajectories = 1000;
+	VarGroup kpis{};
+	for (int64_t run = 0; run < nrTrajectories; run++) {
+		DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
+		std::int64_t rng_seed = run;
+		using underlying_mdp = DynaPlex::Models::lot_sizing::MDP;
+		Trajectory trajectory{ mdp->NumEventRNGs() };
+		trajectory.SeedRNGProvider(true, rng_seed);
+		mdp->InitiateState({ &trajectory, 1 });
+		bool final_reached = false;
+
+		DynaPlex::VarGroup super_lite_policy_config{
+						{"id",					"ambssuperlite"},
+						{"inventory_threshold", 0.9},
+						{"backorder_threshold", 0.0},
+						{"setup_threshold",		2}
+		};
+		auto policy = mdp->GetPolicy("random");
+
+		int64_t setup_costs = 0;
+		int64_t shortage_costs = 0;
+		int64_t holding_costs = 0;
+
+		while (!final_reached) {
+			auto& cat = trajectory.Category;
+			auto& state = DynaPlex::RetrieveState<underlying_mdp::State>(trajectory.GetState());
+			if (cat.IsAwaitEvent()) {
+				setup_costs += state.period_setup_costs;
+				mdp->IncorporateEvent({ &trajectory, 1 });
+				shortage_costs += state.period_backorder_costs;
+				holding_costs += state.period_holding_costs;
+
+			}
+			else if (cat.IsAwaitAction()) {
+				policy->SetAction({ &trajectory, 1 });
+				mdp->IncorporateAction({ &trajectory, 1 });
+			}
+			else if (cat.IsFinal()) {
+				final_reached = true;
+			}
+		}
+
+		//just an example of storing the variable after evaluation
+		std::string setupString = "setup_cost_" + std::to_string(run);
+		std::string shortageString = "shortage_cost_" + std::to_string(run);
+		std::string holdingString = "holding_cost_" + std::to_string(run);
+		std::string totalString = "total_cost_" + std::to_string(run);
+		kpis.Add(setupString, setup_costs);
+		kpis.Add(shortageString, shortage_costs);
+		kpis.Add(holdingString, holding_costs);
+		kpis.Add(totalString, trajectory.CumulativeReturn);
+	}
+	auto filename = dp.System().filepath("lot_sizing", "Evaluation", "somefilerandom.json");
+	kpis.SaveToFile(filename);
+
+}
 
 int main() {
 
-	PaperResults5Products();
+	GetPolicyKPIs();
 	return 0;
 	
 }
