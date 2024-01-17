@@ -37,14 +37,15 @@ void PaperResults5Products() {
 	DynaPlex::VarGroup test_config;
 	test_config.Add("number_of_trajectories", 10000);
 
-	std::vector<double> deviationValues = { 3.0 };
+	std::vector<double> deviationValues = { 1.0, 3.0 };
 	std::vector<double> alphaValues = { 0.0, 0.05, 0.1 };
 	std::vector<double> capValues = { 1.5, 2.5 };
 	for (double dev : deviationValues) {
 		for (double alphaSmoothing : alphaValues) {
 			for (double capFactor : capValues) {
 				// initialize the MDP
-				int64_t cap = static_cast<int64_t>(5 * 2 * capFactor);
+				int64_t nr_products = 5;
+				int64_t cap = static_cast<int64_t>(nr_products * 2 * capFactor);
 				DynaPlex::VarGroup mdp_config{
 					{"id",						"lot_sizing"},
 					{"penaltyCost",				9.0},
@@ -52,7 +53,7 @@ void PaperResults5Products() {
 					{"setupCost",				100.0},
 					{"setupTime",				1},
 					{"capacity",				cap},
-					{"nrProducts",				5},
+					{"nrProducts",				nr_products},
 					{"discount_factor",			1.0},
 					{"initial_mean",			2.0},
 					{"initial_deviation",		dev},
@@ -79,6 +80,131 @@ void PaperResults5Products() {
 								{"inventory_threshold", inventory_value},
 								{"backorder_threshold", 0.0},
 								{"setup_threshold",		1}
+				};
+				auto policy = mdp->GetPolicy(rollout_policy);
+				std::cout << rollout_policy.Dump() << std::endl; // print
+
+				try
+				{
+
+					//Create a trainer for the mdp, with appropriate configuratoin. 
+					auto dcl = dp.GetDCL(mdp, policy, dcl_config);
+					//this trains the policy, and saves it to disk.
+					dcl.TrainPolicy();
+					//using a dcl instance that has same parameterization (i.e. same config, same mdp), we may recover the trained polciies.
+
+					//This gets the policy that was trained last:
+					//auto policy = dcl.GetPolicy();
+					//This gets policy with specific index:
+					//auto first = dcl.GetPolicy(1);
+					//This gets all trained policy, as well as the initial policy, in a vector:
+					auto policies = dcl.GetPolicies();
+
+					//Compare the various trained policies:
+					auto comparer = dp.GetPolicyComparer(mdp, test_config);
+					auto comparison = comparer.Compare(policies);
+					for (auto& VarGroup : comparison)
+					{
+						std::cout << VarGroup.Dump() << std::endl;
+					}
+				}
+				catch (const std::exception& e)
+				{
+					std::cout << "exception: " << e.what() << std::endl;
+				}
+			}
+		}
+	}
+}
+
+void PaperResults10Products() {
+	auto& dp = DynaPlexProvider::Get();
+
+	DynaPlex::VarGroup nn_training{
+		{"early_stopping_patience",25},
+		{"mini_batch_size", 64},
+		{"max_training_epochs", 1000},
+		{"train_based_on_probs", false}
+	};
+
+	DynaPlex::VarGroup nn_architecture{
+		{"type","mlp"}, //mlp - multi-layer-perceptron. 
+		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{256,128,128,128}} //Note: Input/output layer sizes are determined by MDP. 
+	};
+	int64_t num_gens = 5;
+
+	DynaPlex::VarGroup dcl_config{
+		//use defaults everywhere. 
+		{"N",50000},//number of samples
+		{"num_gens",num_gens},//number of neural network generations.
+		{"M",2000},//rollouts per action, default is 1000. 
+		{"H",50 },//horizon, i.e. number of steps for each rollout.
+		{"nn_architecture",nn_architecture},
+		{"nn_training",nn_training},
+		{"enable_sequential_halving",true},
+		{"retrain_lastgen_only",false},
+		{"resume_gen",0}
+	};
+
+	DynaPlex::VarGroup test_config;
+	test_config.Add("number_of_trajectories", 10000);
+
+	std::vector<double> deviationValues = { 1.0, 3.0 };
+	std::vector<double> alphaValues = { 0.0, 0.05, 0.1 };
+	std::vector<double> capValues = { 1.5, 2.5 };
+	for (double dev : deviationValues) {
+		for (double alphaSmoothing : alphaValues) {
+			for (double capFactor : capValues) {
+				// initialize the MDP
+				std::cout << "new experiment " << std::endl;
+				int64_t nr_products = 10;
+				int64_t cap = static_cast<int64_t>(nr_products * 2 * capFactor);
+				DynaPlex::VarGroup mdp_config{
+					{"id",						"lot_sizing"},
+					{"penaltyCost",				9.0},
+					{"holdingCost",				1.0},
+					{"setupCost",				100.0},
+					{"setupTime",				1},
+					{"capacity",				cap},
+					{"nrProducts",				nr_products},
+					{"discount_factor",			1.0},
+					{"initial_mean",			2.0},
+					{"initial_deviation",		dev},
+					{"smoothingParameter",		alphaSmoothing},
+					{"backorderThresholdAMBS",	0.0},
+					{"inventoryThresholdAMBS",	0.8},
+					{"setupThresholdAMBS",		2}
+				};
+				std::cout << mdp_config.Dump() << std::endl; // print
+
+				// Set the rollout policy parameters
+				DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
+				double inventory_value;
+				int64_t setup_value;
+				if (cap == 50)
+				{
+					inventory_value = 0.8;
+					setup_value = 2;
+				}
+				else
+				{
+					if (dev == 1.0 || alphaSmoothing == 0.0)
+					{
+						inventory_value = 0.9;
+						setup_value = 1;
+					}
+					else
+					{
+						inventory_value = 1.0;
+						setup_value = 2;
+					}
+					
+				}
+				DynaPlex::VarGroup rollout_policy{
+								{"id",					"ambssuperlite"},
+								{"inventory_threshold", inventory_value},
+								{"backorder_threshold", 0.0},
+								{"setup_threshold",		setup_value}
 				};
 				auto policy = mdp->GetPolicy(rollout_policy);
 				std::cout << rollout_policy.Dump() << std::endl; // print
@@ -167,78 +293,153 @@ void ShowTrace() {
 void GetPolicyKPIs() {
 	auto& dp = DynaPlexProvider::Get();
 	auto& system = dp.System();
+	// adjust bestGenVector for DCL
+	std::vector<int64_t> bestGenVector = { 5, 4, 5, 5, 4, 4, 5, 5, 4, 4, 1, 3 };
+	std::vector<double> rolloutInv = { 0.9, 0.8, 0.9, 0.8, 0.9, 0.8, 0.9, 0.8, 1.0, 0.8, 1.0, 0.8 };
+	std::vector<int64_t> rolloutSetup = { 1, 2, 1, 2, 1, 2, 1, 2, 2, 2, 2, 2 };
+	std::vector<int64_t> AMBSsetup = {2, 3, 2, 3, 2, 3, 2, 3, 1, 2, 1, 2};
+	std::vector<double> AMBSinventory = {0.9, 0.9, 0.9, 0.9, 0.8, 0.9, 0.9, 0.9, 1.0, 0.8, 1.0, 0.8};
+	std::vector<double> deviationValues = { 1.0, 3.0 };
+	std::vector<double> alphaValues = { 0.0, 0.05, 0.1 };
+	std::vector<double> capValues = { 1.5, 2.5 };
+	int64_t expnr = 0;
+	for (double dev : deviationValues) {
+		for (double alphaSmoothing : alphaValues) {
+			for (double capFactor : capValues) {
+				
+				std::cout << "new experiment " <<std::to_string(expnr + 1) << std::endl;
+				int64_t nr_products = 10;
+				int64_t cap = static_cast<int64_t>(nr_products * 2 * capFactor);
+				DynaPlex::VarGroup mdp_config{
+					{"id",						"lot_sizing"},
+					{"penaltyCost",				9.0},
+					{"holdingCost",				1.0},
+					{"setupCost",				100.0},
+					{"setupTime",				1},
+					{"capacity",				cap},
+					{"nrProducts",				nr_products},
+					{"discount_factor",			1.0},
+					{"initial_mean",			2.0},
+					{"initial_deviation",		dev},
+					{"smoothingParameter",		alphaSmoothing},
+					// DCL parameters
+					{"backorderThresholdAMBS",	0.0},
+					{"inventoryThresholdAMBS",	0.8},
+					{"setupThresholdAMBS",		2}
+					
+					/*
+					{"backorderThresholdAMBS", 0.1},
+					{"inventoryThresholdAMBS", AMBSinventory[expnr]},
+					{"setupThresholdAMBS", AMBSsetup[expnr]},
+					*/
+				};
+				DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
 
-	DynaPlex::VarGroup mdp_config{
-		{"id",						"lot_sizing"},
-		{"penaltyCost",				9.0},
-		{"holdingCost",				1.0},
-		{"setupCost",				100.0},
-		{"setupTime",				1},
-		{"capacity",				15},
-		{"nrProducts",				5},
-		{"discount_factor",			1.0},
-		{"initial_mean",			2.0},
-		{"initial_deviation",		1.0},
-		{"smoothingParameter",		0.05},
-		{"backorderThresholdAMBS",	0.0},
-		{"inventoryThresholdAMBS",	0.8},
-		{"setupThresholdAMBS",		2}
-	};
+				DynaPlex::VarGroup policy_config{
+									{"id",					"ambssuperlite"},
+									{"inventory_threshold", AMBSinventory[expnr]},
+									{"backorder_threshold", 0.1},
+									{"setup_threshold",		AMBSsetup[expnr]}
+				};
 
-	int64_t nrTrajectories = 1000;
-	VarGroup kpis{};
-	for (int64_t run = 0; run < nrTrajectories; run++) {
-		DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
-		std::int64_t rng_seed = run;
-		using underlying_mdp = DynaPlex::Models::lot_sizing::MDP;
-		Trajectory trajectory{ mdp->NumEventRNGs() };
-		trajectory.SeedRNGProvider(true, rng_seed);
-		mdp->InitiateState({ &trajectory, 1 });
-		bool final_reached = false;
+				//auto policy = mdp->GetPolicy(policy_config);
 
-		DynaPlex::VarGroup super_lite_policy_config{
-						{"id",					"ambssuperlite"},
-						{"inventory_threshold", 0.9},
-						{"backorder_threshold", 0.0},
-						{"setup_threshold",		2}
-		};
-		auto policy = mdp->GetPolicy("random");
+				// get DCL policy
+				
+				
+				auto dclpolicy = mdp->GetPolicy(policy_config);
+				
+				DynaPlex::VarGroup nn_training{
+					{"early_stopping_patience",25},
+					{"mini_batch_size", 64},
+					{"max_training_epochs", 1000},
+					{"train_based_on_probs", false}
+				};
 
-		int64_t setup_costs = 0;
-		int64_t shortage_costs = 0;
-		int64_t holding_costs = 0;
+				DynaPlex::VarGroup nn_architecture{
+					{"type","mlp"}, //mlp - multi-layer-perceptron. 
+					{"hidden_layers",DynaPlex::VarGroup::Int64Vec{256,128,128,128}} //Note: Input/output layer sizes are determined by MDP. 
+				};
+				int64_t num_gens = 5;
 
-		while (!final_reached) {
-			auto& cat = trajectory.Category;
-			auto& state = DynaPlex::RetrieveState<underlying_mdp::State>(trajectory.GetState());
-			if (cat.IsAwaitEvent()) {
-				setup_costs += state.period_setup_costs;
-				mdp->IncorporateEvent({ &trajectory, 1 });
-				shortage_costs += state.period_backorder_costs;
-				holding_costs += state.period_holding_costs;
+				DynaPlex::VarGroup dcl_config{
+					//use defaults everywhere. 
+					{"N",50000},//number of samples
+					{"num_gens",num_gens},//number of neural network generations.
+					{"M",2000},//rollouts per action, default is 1000. 
+					{"H",50 },//horizon, i.e. number of steps for each rollout.
+					{"nn_architecture",nn_architecture},
+					{"nn_training",nn_training},
+					{"enable_sequential_halving",true},
+					{"retrain_lastgen_only",false},
+					{"resume_gen",0}
+				};
 
-			}
-			else if (cat.IsAwaitAction()) {
-				policy->SetAction({ &trajectory, 1 });
-				mdp->IncorporateAction({ &trajectory, 1 });
-			}
-			else if (cat.IsFinal()) {
-				final_reached = true;
+				auto dcl = dp.GetDCL(mdp, dclpolicy, dcl_config);
+				//this trains the policy, and saves it to disk.
+				//using a dcl instance that has same parameterization (i.e. same config, same mdp), we may recover the trained polciies.
+
+				//This gets the policy that was trained last:
+				//auto policy = dcl.GetPolicy();
+				//This gets policy with specific index:
+				auto policy = dcl.GetPolicy(bestGenVector[expnr]);
+
+				
+				int64_t nrTrajectories = 10000;
+				VarGroup kpis{};
+				for (int64_t run = 0; run < nrTrajectories; run++) {
+					if (run == 2500 or run == 5000 or run == 7500) {
+						std::cout << "run " << std::to_string(run) << std::endl;
+					}
+					
+					DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
+					std::int64_t rng_seed = run;
+					using underlying_mdp = DynaPlex::Models::lot_sizing::MDP;
+					Trajectory trajectory{ mdp->NumEventRNGs() };
+					trajectory.SeedRNGProvider(true, rng_seed);
+					mdp->InitiateState({ &trajectory, 1 });
+					bool final_reached = false;
+
+					int64_t setup_costs = 0;
+					int64_t shortage_costs = 0;
+					int64_t holding_costs = 0;
+
+					while (!final_reached) {
+						auto& cat = trajectory.Category;
+						auto& state = DynaPlex::RetrieveState<underlying_mdp::State>(trajectory.GetState());
+						if (cat.IsAwaitEvent()) {
+							setup_costs += state.period_setup_costs;
+							mdp->IncorporateEvent({ &trajectory, 1 });
+							shortage_costs += state.period_backorder_costs;
+							holding_costs += state.period_holding_costs;
+
+						}
+						else if (cat.IsAwaitAction()) {
+							policy->SetAction({ &trajectory, 1 });
+							mdp->IncorporateAction({ &trajectory, 1 });
+						}
+						else if (cat.IsFinal()) {
+							final_reached = true;
+						}
+					}
+
+					//just an example of storing the variable after evaluation
+					std::string setupString = "setup_cost_" + std::to_string(run);
+					std::string shortageString = "shortage_cost_" + std::to_string(run);
+					std::string holdingString = "holding_cost_" + std::to_string(run);
+					std::string totalString = "total_cost_" + std::to_string(run);
+					kpis.Add(setupString, setup_costs);
+					kpis.Add(shortageString, shortage_costs);
+					kpis.Add(holdingString, holding_costs);
+					kpis.Add(totalString, trajectory.CumulativeReturn);
+				}
+				std::string filejson = "dcl_" + std::to_string(nr_products) + "_" + std::to_string(static_cast<int>(alphaSmoothing * 100)) + "_" + std::to_string(cap) + "_" + std::to_string(static_cast<int>(dev)) + ".json";
+				auto filename = dp.System().filepath("lot_sizing", "Evaluation", filejson);
+				kpis.SaveToFile(filename);
+				expnr++;
 			}
 		}
-
-		//just an example of storing the variable after evaluation
-		std::string setupString = "setup_cost_" + std::to_string(run);
-		std::string shortageString = "shortage_cost_" + std::to_string(run);
-		std::string holdingString = "holding_cost_" + std::to_string(run);
-		std::string totalString = "total_cost_" + std::to_string(run);
-		kpis.Add(setupString, setup_costs);
-		kpis.Add(shortageString, shortage_costs);
-		kpis.Add(holdingString, holding_costs);
-		kpis.Add(totalString, trajectory.CumulativeReturn);
 	}
-	auto filename = dp.System().filepath("lot_sizing", "Evaluation", "somefilerandom.json");
-	kpis.SaveToFile(filename);
 
 }
 
