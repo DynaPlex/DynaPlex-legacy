@@ -22,6 +22,7 @@ namespace DynaPlex
 		BINOMIAL,
 		NEGATIVE_BINOMIAL,
 		ADAN_EENIGE_RESING,
+		UNIFORM,
 		UNKNOWN
 	};
 
@@ -57,7 +58,8 @@ namespace DynaPlex
 			{"custom", DistType::CUSTOM},
 			{"binomial", DistType::BINOMIAL},
 			{"negative_binomial", DistType::NEGATIVE_BINOMIAL},
-			{"adan_eenige_resing", DistType::ADAN_EENIGE_RESING}
+			{"adan_eenige_resing", DistType::ADAN_EENIGE_RESING},
+			{"uniform", DistType::UNIFORM},
 		};
 
 
@@ -115,6 +117,16 @@ namespace DynaPlex
 			vars.Get("r", r);
 			vars.Get("p", p);
 			*this = GetNegativeBinomialDist(r, p);
+			break;
+		}
+
+		case DistType::UNIFORM:
+		{
+			double mean;
+			double range;
+			vars.Get("mean", mean);
+			vars.Get("range", range);
+			*this = GetUniformDist(mean, range);
 			break;
 		}
 
@@ -284,6 +296,31 @@ namespace DynaPlex
 			throw DynaPlex::Error("Input vector is not a probability mass function.");
 		}
 		return DiscreteDist(std::move(probVec), 0);
+	}
+
+	DiscreteDist DiscreteDist::GetUniformDist(double mean, double range)
+	{
+		int64_t lower_bound = static_cast<int64_t>(std::round(mean - range));
+		int64_t upper_bound = static_cast<int64_t>(std::round(mean + range));
+
+		// Calculate the number of possible outcomes
+		int64_t num_possible_outcomes = upper_bound - lower_bound + 1;
+		// Calculate the PMF for the range of values
+		std::vector<double> probs; 
+		probs.reserve(num_possible_outcomes);
+		for (int64_t i = lower_bound; i <= upper_bound; i++) {
+			double prob = 1 / static_cast<double>(num_possible_outcomes);
+			probs.push_back(prob);
+		}
+		return DiscreteDist::GetCustomDist(probs, lower_bound); 
+	}
+
+	int64_t DiscreteDist::GetUniformSample(double mean, double range, DynaPlex::RNG& rng)
+	{
+		int64_t lower_bound = static_cast<int64_t>(std::round(mean - range));
+		int64_t upper_bound = static_cast<int64_t>(std::round(mean + range));
+		std::uniform_int_distribution<int64_t> uniform_dist(lower_bound, upper_bound);
+		return uniform_dist(rng.gen());
 	}
 
 	int64_t DiscreteDist::GetGeometricSample(double mean, DynaPlex::RNG& rng)

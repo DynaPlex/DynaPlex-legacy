@@ -196,6 +196,54 @@ namespace DynaPlex::Tests {
 			}
 		}
 
+		{
+			for (double mean : {4.0})
+			{
+				for (double range : {1.0, 4.0})
+				{
+
+					auto dist = DiscreteDist::GetUniformDist(mean, range);
+					auto mean = dist.Expectation();
+					double sigma = dist.StandardDeviation();
+					auto buckets = GatherBucketedSampleMeans(dist, numSamples, numMeans);
+					
+					size_t withinOneSD = buckets[0] + buckets[-1];
+					size_t withinTwoSD = withinOneSD + buckets[1] + buckets[-2];
+					size_t withinThreeSD = withinTwoSD + buckets[2] + buckets[-3];
+
+					EXPECT_NEAR(withinOneSD, 0.6827 * numMeans, numMeans * 0.08) << "  mean  " << mean << "  range " << range;
+					EXPECT_NEAR(withinTwoSD, 0.9545 * numMeans, numMeans * 0.04) << "  mean  " << mean << "  range " << range;
+					EXPECT_NEAR(withinThreeSD, 0.9973 * numMeans, numMeans * 0.01) << "  mean  " << mean << "  range " << range;
+
+					int64_t sample_length = 10000;
+					std::vector<int64_t> samples;
+					std::vector<int64_t> squaredSamples;
+					samples.reserve(sample_length);
+					squaredSamples.reserve(sample_length);
+					RNG rng{ 1234 };
+					double totalSamples = 0;
+					double totalSquaredDifference = 0;
+					int64_t count5 = 0;
+					int64_t count3 = 0;
+					int64_t count4 = 0;
+					int64_t countOther = 0;
+					for (int i = 0; i < sample_length; i++) {
+						int64_t sample = DiscreteDist::GetUniformSample(mean, range, rng);
+						double difference = static_cast<double>(sample) - mean;
+						totalSquaredDifference += std::pow(difference, 2);
+						samples.push_back(sample);
+						totalSamples += static_cast<double>(sample);
+						squaredSamples.push_back(std::pow(sample, 2));
+					}
+					std::cout << "Total demand " << totalSamples;
+					double sampleMean = totalSamples / static_cast<double>(sample_length);
+					double sampleVariance = totalSquaredDifference / static_cast<double>(sample_length);
+					std::cout << ". Sample Mean = " << sampleMean << ". Real Mean = " << mean;
+					std::cout << ". Sample STD = " << std::sqrt(sampleVariance) << ". Real STD = " << sigma << std::endl;
+				}
+			}
+		}
+
 	}
 
 	TEST(discretedist, GetSample) {
@@ -559,6 +607,27 @@ namespace DynaPlex::Tests {
 			}
 
 
+		}
+
+		// Test Uniform Distribution
+		{
+			DynaPlex::VarGroup vg;
+			double mean = 4, range = 1;
+			vg.Add("type", "uniform");
+			vg.Add("mean", mean);
+			vg.Add("range", range);
+
+			DiscreteDist dist;
+			ASSERT_NO_THROW(
+				//Binomial
+				dist = DiscreteDist(vg);
+			);
+			
+			double expectedMean = mean;
+			double expectedVariance = (std::pow(2 * range + 1, 2) - 1) / 12;
+
+			ASSERT_NEAR(dist.Expectation(), expectedMean, 0.00001);
+			ASSERT_NEAR(dist.Variance(), expectedVariance, 0.00001);
 		}
 
 		// Test Custom Distribution

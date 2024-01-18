@@ -78,7 +78,7 @@ namespace DynaPlex
 		static DiscreteDist GetPoissonDist(double mean);
 		static DiscreteDist GetGeometricDist(double mean);
 		static DiscreteDist GetGeometricDistFromProb(double p);
-
+		static DiscreteDist GetUniformDist(double mean, double range);
 
 		static int64_t GetAdanEenigeResingSample(double mean, double stdev, DynaPlex::RNG&);
 		static int64_t GetBinomialSample(int64_t n, double p, DynaPlex::RNG&);
@@ -86,6 +86,7 @@ namespace DynaPlex
 		static int64_t GetPoissonSample(double mean, DynaPlex::RNG&);
 		static int64_t GetGeometricSample(double mean, DynaPlex::RNG&);
 		static int64_t GetGeometricSampleFromProb(double p, DynaPlex::RNG&);
+		static int64_t GetUniformSample(double mean, double range, DynaPlex::RNG&);
 
 
 		/**

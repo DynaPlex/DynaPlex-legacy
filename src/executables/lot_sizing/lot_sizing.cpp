@@ -242,6 +242,154 @@ void PaperResults10Products() {
 	}
 }
 
+void Paper1Settings() {
+	auto& dp = DynaPlexProvider::Get();
+
+	DynaPlex::VarGroup nn_training{
+		{"early_stopping_patience",25},
+		{"mini_batch_size", 64},
+		{"max_training_epochs", 1000},
+		{"train_based_on_probs", false}
+	};
+
+	DynaPlex::VarGroup nn_architecture{
+		{"type","mlp"}, //mlp - multi-layer-perceptron. 
+		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{256,128,128,128}} //Note: Input/output layer sizes are determined by MDP. 
+	};
+	int64_t num_gens = 5;
+
+	DynaPlex::VarGroup dcl_config{
+		//use defaults everywhere. 
+		{"N",100},//number of samples
+		{"num_gens",num_gens},//number of neural network generations.
+		{"M",1000},//rollouts per action, default is 1000. 
+		{"H",50 },//horizon, i.e. number of steps for each rollout.
+		{"nn_architecture",nn_architecture},
+		{"nn_training",nn_training},
+		{"enable_sequential_halving",true},
+		{"retrain_lastgen_only",false},
+		{"resume_gen",0}
+	};
+
+	DynaPlex::VarGroup test_config;
+	test_config.Add("number_of_trajectories", 10000);
+
+	std::vector<double> deviationValues = { 4.0 };
+	std::vector<int64_t> prodValues = { 10 };
+	std::vector<double> capValues = { 1.1, 1.5 };
+	for (double dev : deviationValues) {
+		for (double prods : prodValues) {
+			for (double capFactor : capValues) {
+				// initialize the MDP
+				std::cout << "new experiment " << std::endl;
+				int64_t nr_products = prods;
+				int64_t cap = static_cast<int64_t>(nr_products * 4 * capFactor);
+				DynaPlex::VarGroup mdp_config{
+					{"id",						"lot_sizing"},
+					{"penaltyCost",				9.0},
+					{"holdingCost",				1.0},
+					{"setupCost",				200.0},
+					{"setupTime",				0},
+					{"capacity",				cap},
+					{"nrProducts",				nr_products},
+					{"discount_factor",			1.0},
+					{"initial_mean",			4.0},
+					{"initial_deviation",		dev},
+					{"smoothingParameter",		0.0},
+					{"backorderThresholdAMBS",	0.0},
+					{"inventoryThresholdAMBS",	0.8},
+					{"setupThresholdAMBS",		2}
+				};
+				std::cout << mdp_config.Dump() << std::endl; // print
+
+				// Set the rollout policy parameters
+				DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
+				double inventory_value;
+				double backorder_value;
+				if (prods == 5)
+				{
+					backorder_value = 0.0;
+					if (cap == 22)
+					{
+						if (dev == 1.0)
+						{
+							inventory_value = 1.0;
+						}
+						else
+						{
+							inventory_value = 1.2;
+						}
+					}
+					else
+					{
+						if (dev == 1.0)
+						{
+							inventory_value = 0.8;
+						}
+						else
+						{
+							inventory_value = 0.9;
+						}
+					}
+				}
+				else
+				{
+					if (dev == 1.0)
+					{
+						backorder_value = 2.25;
+						inventory_value = 0.8;
+					}
+					else
+					{
+						backorder_value = 2.5;
+						inventory_value = 0.6;
+					}
+				}
+				
+
+				
+				DynaPlex::VarGroup rollout_policy{
+								{"id",					"ambssuperlite"},
+								{"inventory_threshold", inventory_value},
+								{"backorder_threshold", backorder_value},
+								{"setup_threshold",		1}
+				};
+				auto policy = mdp->GetPolicy(rollout_policy);
+				std::cout << rollout_policy.Dump() << std::endl; // print
+
+				try
+				{
+
+					//Create a trainer for the mdp, with appropriate configuratoin. 
+					auto dcl = dp.GetDCL(mdp, policy, dcl_config);
+					//this trains the policy, and saves it to disk.
+					dcl.TrainPolicy();
+					//using a dcl instance that has same parameterization (i.e. same config, same mdp), we may recover the trained polciies.
+
+					//This gets the policy that was trained last:
+					//auto policy = dcl.GetPolicy();
+					//This gets policy with specific index:
+					//auto first = dcl.GetPolicy(1);
+					//This gets all trained policy, as well as the initial policy, in a vector:
+					auto policies = dcl.GetPolicies();
+
+					//Compare the various trained policies:
+					auto comparer = dp.GetPolicyComparer(mdp, test_config);
+					auto comparison = comparer.Compare(policies);
+					for (auto& VarGroup : comparison)
+					{
+						std::cout << VarGroup.Dump() << std::endl;
+					}
+				}
+				catch (const std::exception& e)
+				{
+					std::cout << "exception: " << e.what() << std::endl;
+				}
+			}
+		}
+	}
+}
+
 void ShowTrace() {
 	auto& dp = DynaPlexProvider::Get();
 
@@ -445,7 +593,7 @@ void GetPolicyKPIs() {
 
 int main() {
 
-	GetPolicyKPIs();
+	Paper1Settings();
 	return 0;
 	
 }

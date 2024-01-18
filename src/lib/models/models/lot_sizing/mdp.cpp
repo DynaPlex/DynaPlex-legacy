@@ -194,7 +194,11 @@ namespace DynaPlex::Models {
 			// For every product, generating the demand based on adans distribution
 			std::vector<int64_t> demand_vector;
 			for (int product = 0; product < nrProducts; product++) {
-				int64_t demand = DynaPlex::DiscreteDist::GetAdanEenigeResingSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
+				// low volume demand
+				//int64_t demand = DynaPlex::DiscreteDist::GetAdanEenigeResingSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
+				
+				// paper 1 result replication
+				int64_t demand = DynaPlex::DiscreteDist::GetUniformSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
 				//DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetAdanEenigeResingDist(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation);
 				//int64_t demand = demand_dist.GetSample(rng);
 				demand_vector.push_back(demand);
@@ -252,9 +256,9 @@ namespace DynaPlex::Models {
 			state.cat = StateCategory::AwaitAction(0);
 
 			//Uncomment below statements when you are doing AMBS simulation
-			std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
-			state.production_plan_AMBS = std::get<0>(AMBSPlan);
-			state.last_product_AMBS = std::get<1>(AMBSPlan);
+			//std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
+			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
+			//state.last_product_AMBS = std::get<1>(AMBSPlan);
 			
 			
 			// One less event remaining, and starting again with an empty setup list
@@ -340,9 +344,9 @@ namespace DynaPlex::Models {
 			state.last_product_AMBS = 0;
 			
 			// uncomment on if you run AMBS heuristic
-			std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
-			state.production_plan_AMBS = std::get<0>(AMBSPlan);
-			state.last_product_AMBS = std::get<1>(AMBSPlan);
+			//std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
+			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
+			//state.last_product_AMBS = std::get<1>(AMBSPlan);
 			
 			
 
@@ -377,8 +381,8 @@ namespace DynaPlex::Models {
 				double eoq_costs = setupCost * product.forecasted_demand / eoq + holdingCost * eoq / 2;
 				eoq_costs_skus.push_back(eoq_costs);
 
-				// determine demand distributions
-				DynaPlex::DiscreteDist sku_demand_dist = DynaPlex::DiscreteDist::GetAdanEenigeResingDist(product.forecasted_demand,
+				// determine demand distributions, determine Uniform or AER!! (paper 1 replication)
+				DynaPlex::DiscreteDist sku_demand_dist = DynaPlex::DiscreteDist::GetUniformDist(product.forecasted_demand,
 					product.forecasted_deviation);
 				demand_distributions.push_back(sku_demand_dist);
 			}
