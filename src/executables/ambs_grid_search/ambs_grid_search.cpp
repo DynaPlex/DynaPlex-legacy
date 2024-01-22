@@ -108,9 +108,9 @@ int main() {
 	}
 	
 	// name everything with [nrProducts]_[low/high var]_[alpha]
-	std::string file_name_policy_parameters = "total_results_paper1_policy_parameters_ambssuperlite_1000.txt";
-	std::string file_name_save_policy_results =	"total_results_paper1_policy_ambssuperlite_1000.txt";
-	std::string file_name_save_mdp_parameters = "total_results_paper1_mdp_ambssuperlite_1000.txt";
+	std::string file_name_policy_parameters = "total_results_paper1_policy_parameters_ambssuperlite_1000_newactions_v5.txt";
+	std::string file_name_save_policy_results =	"total_results_paper1_policy_ambssuperlite_1000_newactions_v5.txt";
+	std::string file_name_save_mdp_parameters = "total_results_paper1_mdp_ambssuperlite_1000_newactions_v5.txt";
 	totalResultsPolicyParameters.SaveToFile(file_name_policy_parameters);
 	totalResultsPolicy.SaveToFile(file_name_save_policy_results);
 	totalResultsMDP.SaveToFile(file_name_save_mdp_parameters);

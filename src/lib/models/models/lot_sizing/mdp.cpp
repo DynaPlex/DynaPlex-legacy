@@ -163,18 +163,19 @@ namespace DynaPlex::Models {
 			actions.push_back({ ActionType::Pass,0 });
 			ActionsList.push_back(0);
 
-			for (int64_t j = 1; j <= capacity; j++)
+			// the quantity actions:
+			for (int64_t j = 1; j <= capacity;)
 			{
 				ActionsList.push_back(j);
 				actions.push_back({ ActionType::QuantitySelection,j });
-				/*
-				if (j < 60) {
+				
+				if (j < 20) {
 					j += 1;
 				}
-				else if (j < 70) {
+				else if (j < 40) {
 					j += 2;
 				}
-				else if (j < 80) {
+				else if (j < 60) {
 					j += 5;
 				}
 				else if (j < 100) {
@@ -186,7 +187,13 @@ namespace DynaPlex::Models {
 				else {
 					j += 100;
 				}
-				*/
+			}
+			// if the capacity is not included, we add it (e.g. when cap = 25, it will fall out of the loop
+			int64_t lastQuantity = ActionsList.back();
+			if (lastQuantity != capacity) 
+			{
+				ActionsList.push_back(capacity);
+				actions.push_back({ ActionType::QuantitySelection,capacity });
 			}
 		}
 
@@ -275,7 +282,6 @@ namespace DynaPlex::Models {
 
 		void MDP::GetFeatures(const State& state, DynaPlex::Features& features) const {
 			// the variant where we put currently set up product on top
-			//features.Add(state.product_currently_set_up);
 			
 			auto& prod_ready = state.SKUs[state.product_currently_set_up];
 			if (prod_ready.sku_number != state.product_currently_set_up)
@@ -287,13 +293,6 @@ namespace DynaPlex::Models {
 				state.SKUs[i].AddSKUToFeatures(features);
 			}
 
-			// the variant where we don't do that
-			/*
-			for (size_t i = 0; i < state.SKUs.size(); i++)
-			{//Add all features again. 
-				state.SKUs[i].AddSKUToFeatures(features);
-			}
-			*/
 			features.Add(state.used_capacity);
 			//features.Add(state.remaining_events);
 		}
@@ -348,8 +347,6 @@ namespace DynaPlex::Models {
 			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
 			//state.last_product_AMBS = std::get<1>(AMBSPlan);
 			
-			
-
 			state.remaining_events = 100;
 			
 			return state;

@@ -76,26 +76,27 @@ namespace DynaPlex::Models {
 			{
 				actionSelected.type = MDP::ActionType::QuantitySelection;
 				int64_t productionQuantity = state.production_plan_AMBS[state.product_currently_set_up];
-				actionSelected.number = productionQuantity;
-				/*
+				//actionSelected.number = productionQuantity;
 				std::vector<int64_t> actionQuantities(mdp->ActionsList.begin() + mdp->nrProducts + 1, mdp->ActionsList.end());
 				// make sure that the production quantity is rounded to the nearest integer that is possible
-				if (productionQuantity <= 60) 
+				if (productionQuantity <= 20)
 				{
 					actionSelected.number = productionQuantity;
 				}
-				else 
+				else
 				{
-					int64_t ClosestIndex = 60;
-					for (int64_t i = 61; i < actionQuantities.size(); i++) {
-						if (actionQuantities[i] <= productionQuantity) 
+					int64_t chosenIndex = 20;
+					// chose the first index where the quantity >= productionQuantity
+					for (int64_t i = 21; i < actionQuantities.size(); i++) {
+						if (actionQuantities[i - 1] < productionQuantity && actionQuantities[i] >= productionQuantity)
 						{
-							ClosestIndex = i;
+							chosenIndex = i;
+							break;
 						}
+
 					}
-					actionSelected.number = ClosestIndex;
+					actionSelected.number = chosenIndex;
 				}
-				*/
 				actionIndex = actionSelected.number + mdp->nrProducts;
 			}
 			else
@@ -384,6 +385,7 @@ namespace DynaPlex::Models {
 			}
 			else // we are in quantity decision state
 			{
+				actionSelected.type = MDP::ActionType::QuantitySelection;
 				actionSelected.number = 0;
 				int64_t remainingCapacity = mdp->capacity - state.used_capacity;
 				int64_t productionQuantity;
@@ -399,31 +401,39 @@ namespace DynaPlex::Models {
 				{
 					productionQuantity = desired_production_quantity;
 				}
-				actionSelected.number = productionQuantity;
-				/*
+				//actionSelected.number = productionQuantity;
+				//std::cout << "Desired production = " << desired_production_quantity << ". Remaining CAP = " << remainingCapacity << ". PQ = " << productionQuantity;
 				std::vector<int64_t> actionQuantities(mdp->ActionsList.begin() + mdp->nrProducts + 1, mdp->ActionsList.end());
 				// make sure that the production quantity is rounded to the nearest integer that is possible
-				if (productionQuantity <= 60)
+				if (productionQuantity <= 20)
 				{
 					actionSelected.number = productionQuantity;
+					actionIndex = actionSelected.number + mdp->nrProducts;
 				}
 				else
 				{
-					int64_t ClosestIndex = 60;
-					for (int64_t i = 61; i < actionQuantities.size(); i++) {
-						if (actionQuantities[i] <= productionQuantity)
+					
+					int64_t chosenIndex = 19;
+					// chose the first index where the quantity >= productionQuantity
+					for (int64_t i = 20; i < actionQuantities.size(); i++) {
+						if (actionQuantities[i-1] < productionQuantity && actionQuantities[i] >= productionQuantity)
 						{
-							ClosestIndex = i;
+							chosenIndex = i;
+							break;
 						}
 					}
-					actionSelected.number = ClosestIndex;
+					actionSelected.number = actionQuantities[chosenIndex];
+					actionIndex = chosenIndex + mdp->nrProducts + 1;
+					//std::cout << ". Chosen Index = " << chosenIndex;
 				}
 				if (actionSelected.number == 0)
 				{
 					throw DynaPlex::Error("Somehow ended up selecting a product for which we don't want to produce anything due to inventory threshold");
 				}
-				*/
-				actionIndex = actionSelected.number + mdp->nrProducts;
+				
+				//actionIndex = actionSelected.number + mdp->nrProducts;
+				//std::cout << ". Chosen PQ = " << actionSelected.number  << ". action = " << actionIndex << std::endl;
+
 			}
 
 			return actionIndex;

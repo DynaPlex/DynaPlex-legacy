@@ -260,10 +260,10 @@ void Paper1Settings() {
 
 	DynaPlex::VarGroup dcl_config{
 		//use defaults everywhere. 
-		{"N",100},//number of samples
+		{"N",150000},//number of samples
 		{"num_gens",num_gens},//number of neural network generations.
 		{"M",1000},//rollouts per action, default is 1000. 
-		{"H",50 },//horizon, i.e. number of steps for each rollout.
+		{"H",25 },//horizon, i.e. number of steps for each rollout.
 		{"nn_architecture",nn_architecture},
 		{"nn_training",nn_training},
 		{"enable_sequential_halving",true},
@@ -274,7 +274,7 @@ void Paper1Settings() {
 	DynaPlex::VarGroup test_config;
 	test_config.Add("number_of_trajectories", 10000);
 
-	std::vector<double> deviationValues = { 4.0 };
+	std::vector<double> deviationValues = { 1.0, 4.0 };
 	std::vector<int64_t> prodValues = { 10 };
 	std::vector<double> capValues = { 1.1, 1.5 };
 	for (double dev : deviationValues) {
@@ -337,11 +337,11 @@ void Paper1Settings() {
 					if (dev == 1.0)
 					{
 						backorder_value = 2.25;
-						inventory_value = 0.8;
+						inventory_value = 0.7;
 					}
 					else
 					{
-						backorder_value = 2.5;
+						backorder_value = 2.25;
 						inventory_value = 0.6;
 					}
 				}
@@ -397,14 +397,14 @@ void ShowTrace() {
 		{"id",						"lot_sizing"},
 		{"penaltyCost",				9.0},
 		{"holdingCost",				1.0},
-		{"setupCost",				100.0},
-		{"setupTime",				1},
-		{"capacity",				15},
+		{"setupCost",				200.0},
+		{"setupTime",				0},
+		{"capacity",				22},
 		{"nrProducts",				5},
 		{"discount_factor",			1.0},
-		{"initial_mean",			2.0},
+		{"initial_mean",			4.0},
 		{"initial_deviation",		1.0},
-		{"smoothingParameter",		0.05},
+		{"smoothingParameter",		0.0},
 		{"backorderThresholdAMBS",	0.0},
 		{"inventoryThresholdAMBS",	0.8},
 		{"setupThresholdAMBS",		2}
@@ -424,10 +424,13 @@ void ShowTrace() {
 	auto demonstrator = dp.GetDemonstrator(demonstratorVars);
 	auto trace = demonstrator.GetTrace(mdp,policy);
 
+	/*
 	for (auto& vargroup : trace)
 	{
 		std::cout << vargroup.Dump(1) << std::endl;
 	}
+	*/
+	/*
 	DynaPlex::VarGroup test_config;
 	test_config.Add("number_of_trajectories", 100);
 
@@ -436,6 +439,7 @@ void ShowTrace() {
 	// Create the results
 	auto comparer = dp.GetPolicyComparer(mdp, test_config);
 	DynaPlex::VarGroup PolicyResults = comparer.Assess(heuristic_policy);
+	*/
 }
 
 void GetPolicyKPIs() {
