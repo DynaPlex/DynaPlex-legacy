@@ -254,7 +254,7 @@ void Paper1Settings() {
 
 	DynaPlex::VarGroup nn_architecture{
 		{"type","mlp"}, //mlp - multi-layer-perceptron. 
-		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{256,128,128,128}} //Note: Input/output layer sizes are determined by MDP. 
+		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{512,512}} //Note: Input/output layer sizes are determined by MDP. 
 	};
 	int64_t num_gens = 5;
 
@@ -263,7 +263,7 @@ void Paper1Settings() {
 		{"N",150000},//number of samples
 		{"num_gens",num_gens},//number of neural network generations.
 		{"M",1000},//rollouts per action, default is 1000. 
-		{"H",25 },//horizon, i.e. number of steps for each rollout.
+		{"H",30 },//horizon, i.e. number of steps for each rollout.
 		{"nn_architecture",nn_architecture},
 		{"nn_training",nn_training},
 		{"enable_sequential_halving",true},
@@ -274,9 +274,9 @@ void Paper1Settings() {
 	DynaPlex::VarGroup test_config;
 	test_config.Add("number_of_trajectories", 10000);
 
-	std::vector<double> deviationValues = { 1.0, 4.0 };
+	std::vector<double> deviationValues = { 4.0 };
 	std::vector<int64_t> prodValues = { 10 };
-	std::vector<double> capValues = { 1.1, 1.5 };
+	std::vector<double> capValues = { 1.5 };
 	for (double dev : deviationValues) {
 		for (double prods : prodValues) {
 			for (double capFactor : capValues) {
