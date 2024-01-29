@@ -254,9 +254,9 @@ void Paper1Settings() {
 
 	DynaPlex::VarGroup nn_architecture{
 		{"type","mlp"}, //mlp - multi-layer-perceptron. 
-		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{512,512}} //Note: Input/output layer sizes are determined by MDP. 
+		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{256,256}} //Note: Input/output layer sizes are determined by MDP. 
 	};
-	int64_t num_gens = 5;
+	int64_t num_gens = 8;
 
 	DynaPlex::VarGroup dcl_config{
 		//use defaults everywhere. 
@@ -268,7 +268,7 @@ void Paper1Settings() {
 		{"nn_training",nn_training},
 		{"enable_sequential_halving",true},
 		{"retrain_lastgen_only",false},
-		{"resume_gen",0}
+		{"resume_gen",5}
 	};
 
 	DynaPlex::VarGroup test_config;
