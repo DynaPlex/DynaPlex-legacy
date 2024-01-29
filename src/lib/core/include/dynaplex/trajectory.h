@@ -38,7 +38,7 @@ namespace DynaPlex {
 	      * Do not manually change this.
 	      */
 		double CumulativeReturn;
-
+		
 		// Move constructor
 		Trajectory(Trajectory&& other) noexcept = default;
 
@@ -46,39 +46,12 @@ namespace DynaPlex {
 		Trajectory& operator=(Trajectory&& other) noexcept = default;
 
 
-		// Copy constructor
-		Trajectory(const Trajectory& other)
-			: NextAction(other.NextAction),
-			Category(other.Category),
-			PeriodCount(other.PeriodCount),
-			EffectiveDiscountFactor(other.EffectiveDiscountFactor),
-			CumulativeReturn(other.CumulativeReturn),
-			RNGProvider(other.RNGProvider),
-			ExternalIndex(other.ExternalIndex) {
-			if (other.HasState()) {
-				state = other.state->Clone();  // Use the clone method for dp_State
-			}
-		}
-
-		// Copy assignment operator
-		Trajectory& operator=(const Trajectory& other) {
-			if (this != &other) {  // self-assignment check
-				NextAction = other.NextAction;
-				Category = other.Category;
-				PeriodCount = other.PeriodCount;
-				EffectiveDiscountFactor = other.EffectiveDiscountFactor;
-				CumulativeReturn = other.CumulativeReturn;
-				RNGProvider = other.RNGProvider;
-				ExternalIndex = other.ExternalIndex;
-				if (other.HasState()) {
-					state = other.state->Clone();  // Use the clone method for dp_State
-				}
-				else {
-					state.reset();
-				}
-			}
-			return *this;
-		}
+		//Safer to delete these. They could be implemented by cloning the state and copying other members, 
+		// but for MDP with hidden state variables, this implementation would not be in line with people's expectations!
+		// if functionality in this vain is needed, implement as part of MDP where it can be better documented. 
+		Trajectory(const Trajectory& other) = delete;
+		Trajectory& operator=(const Trajectory& other) =delete;
+		
 
 	private:
 		/// (type-erased) state of the system.
@@ -110,12 +83,12 @@ namespace DynaPlex {
 			state.reset(); 			
 		}
 
-		/// moves the state into the trajectory, and resets CumulativeReturn, EffectiveDiscountFactor, and PeriodCount. 
+		/// moves the state into the trajectory, and re-initiates CumulativeReturn, EffectiveDiscountFactor, and PeriodCount. 
 		void Reset(DynaPlex::dp_State&&);
 		
 		/// re-initiates PeriodCount, EffectiveDiscountFactor, CumulativeReturn.  
 		void Reset();
-		/// provider of random sequences for use in MDP. May be reset by calling Trajectory::Reset. 
+		/// provider of random sequences for use in MDP. 
 		DynaPlex::RNGProvider RNGProvider;
 		/**
 		 * Convenience member that may be used to store the (index of) an object in a container that contains more information
@@ -123,15 +96,12 @@ namespace DynaPlex {
 		 */
 		int64_t ExternalIndex;	
 	
-
-		/// resets the RNGProvider, ensuring consistent random numbers when comparing things.
-		void SeedRNGProvider(bool eval, int64_t experiment_id =-1, uint32_t secondary_id =0);
-
 		/**
-		 * Creates a trajectory that supports NumEventRNGs, without initial state.
+		 * Creates a trajectory without initial state, and with uninitialized RNGProvider.
+		 * must set initial state and seed RNGProvider before using. 
 		 * external_index is some context_defined item that is not muted by MDPAdapter. 
 		 */
-		explicit Trajectory(int64_t NumEventRNGs, int64_t externalIndex = 0);
+		explicit Trajectory(int64_t externalIndex = 0);
 
 
 

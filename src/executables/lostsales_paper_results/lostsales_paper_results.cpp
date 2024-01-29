@@ -61,12 +61,12 @@ void TestEarlyStopping() {
 		auto comparison = comparer.Compare(policies);
 		for (auto& VarGroup : comparison)
 		{
-			std::cout << VarGroup.Dump() << std::endl;
+			dp.System() << VarGroup.Dump() << std::endl;
 		}
 	}
 }
 
-void TestPaperInstances() {
+void TestPaperInstances(int64_t rng_seed) {
 
 	auto& dp = DynaPlexProvider::Get();
 
@@ -91,7 +91,8 @@ void TestPaperInstances() {
 		{"L", 100},
 		{"nn_architecture",nn_architecture},
 		{"nn_training",nn_training},
-		{"enable_sequential_halving", true}
+		{"enable_sequential_halving", true},
+		{"rng_seed",rng_seed}
 	};
 
 	DynaPlex::VarGroup config;
@@ -127,7 +128,8 @@ void TestPaperInstances() {
 
 				DynaPlex::MDP mdp = dp.GetMDP(config);
 				auto policy = mdp->GetPolicy("base_stock");
-				std::cout << config.Dump() << std::endl;
+				//only print on this node in case of multi-node program. 
+				dp.System() << config.Dump() << std::endl;
 
 				// Call and train DCL with specified instance to solve
 				auto dcl = dp.GetDCL(mdp, policy, dcl_config);
@@ -145,26 +147,27 @@ void TestPaperInstances() {
 
 	for (auto& VarGroup : varGroupsMDPs)
 	{
-		std::cout << std::endl;
-		std::cout << VarGroup.Dump() << std::endl;
+		dp.System() << std::endl;
+		dp.System() << VarGroup.Dump() << std::endl;
 		for (auto& VarGroupPolicy : varGroupsPolicies_Mean.front())
 		{
-			std::cout << VarGroupPolicy.Dump() << std::endl;
+			dp.System() << VarGroupPolicy.Dump() << std::endl;
 		}
 		varGroupsPolicies_Mean.erase(varGroupsPolicies_Mean.begin());
 		for (auto& VarGroupPolicy : varGroupsPolicies_Benchmark.front())
 		{
-			std::cout << VarGroupPolicy.Dump() << std::endl;
+			dp.System() << VarGroupPolicy.Dump() << std::endl;
 		}
 		varGroupsPolicies_Benchmark.erase(varGroupsPolicies_Benchmark.begin());
-		std::cout << std::endl;
+		dp.System() << std::endl;
 	}
 }
 
 int main() {
 
 	//TestEarlyStopping();
-	TestPaperInstances();
+	TestPaperInstances(12);
+
 
 	return 0;
 
