@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <numeric>
 #include <vector>
+#include <cmath>
 namespace DynaPlex::Models {
 	namespace lot_sizing /*keep this namespace name in line with the name space in which the mdp corresponding to this policy is defined*/
 	{
@@ -75,53 +76,41 @@ namespace DynaPlex::Models {
 			else if (state.cat.Index() == 1) // 1 = quantity decision
 			{
 				actionSelected.type = MDP::ActionType::QuantitySelection;
-				int64_t productionQuantity = state.production_plan_AMBS[state.product_currently_set_up];
+				int64_t desiredProductionQuantity = state.production_plan_AMBS[state.product_currently_set_up];
+				int64_t remainingCapacity = mdp->capacity - state.used_capacity;
+				int64_t productionQuantity = std::min(desiredProductionQuantity, remainingCapacity);
 				//actionSelected.number = productionQuantity;
+				//std::cout << "Desired production = " << desired_production_quantity << ". Remaining CAP = " << remainingCapacity << ". PQ = " << productionQuantity;
 				std::vector<int64_t> actionQuantities(mdp->ActionsList.begin() + mdp->nrProducts + 1, mdp->ActionsList.end());
 				// make sure that the production quantity is rounded to the nearest integer that is possible
 				if (productionQuantity <= 20)
 				{
 					actionSelected.number = productionQuantity;
+					actionIndex = actionSelected.number + mdp->nrProducts;
 				}
 				else
 				{
-					int64_t chosenIndex = 20;
+
+					int64_t chosenIndex = 19;
 					// chose the first index where the quantity >= productionQuantity
-					for (int64_t i = 21; i < actionQuantities.size(); i++) {
+					for (int64_t i = 20; i < actionQuantities.size(); i++) {
 						if (actionQuantities[i - 1] < productionQuantity && actionQuantities[i] >= productionQuantity)
 						{
 							chosenIndex = i;
 							break;
 						}
-
 					}
-					actionSelected.number = chosenIndex;
+					actionSelected.number = actionQuantities[chosenIndex];
+					actionIndex = chosenIndex + mdp->nrProducts + 1;
+					//std::cout << ". Chosen Index = " << chosenIndex;
 				}
-				actionIndex = actionSelected.number + mdp->nrProducts;
+				
 			}
 			else
 			{
 				throw  DynaPlex::Error("lot_sizing :: trying to get AMBS action while not in action state");
 			}
-			/*
-			// Now find the index of this action
-			auto action_it = std::find_if(mdp->actions.begin(), mdp->actions.end(), [&](const MDP::ActionClass& action) {
-				return action.type == actionSelected.type && action.number == actionSelected.number;
-				});
-			
-			int64_t index_action;
-			if (action_it != mdp->actions.end()) 
-			{
-				// Calculate the index by subtracting the begin iterator
-				index_action = std::distance(mdp->actions.begin(), action_it);
-				std::cout << "found action in list" << std::endl;
-			}
-			else 
-			{
-				std::cout << "haven't found action in list" << std::endl;
-				throw  DynaPlex::Error("lot_sizing :: calculated AMBS action is not found in MDP actions");
-			}
-			*/
+
 			return actionIndex;
 		}
 

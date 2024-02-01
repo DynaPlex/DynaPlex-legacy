@@ -10,21 +10,17 @@ int main() {
 	test_config.Add("number_of_trajectories", 1000); 
 
 	// Grid search for AMBS heuristics
-	/*
+	
 	std::vector<double> backorderThresholdValues = {0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0}; // above 0.5 is really bad
 	//std::vector<int64_t> setupThresholdValues = { 1, 2 , 3, 4};
 	std::vector<double> inventoryThresholdValues = { 0.5, 0.6 ,0.7 , 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0};
-	std::vector<int64_t> productValues = {  5, 10 };
-	std::vector<double> deviationValues = { 1.0, 4.0 };
-	std::vector<double> alphaValues = { 0.0 };
-	std::vector<double> capValues = { 1.1, 1.5 };
-	//std::vector<double> inventoryThresholdValues;
-	*/
-	// Grid search for AMBS Super Lite heuristics
-	
+
+	// Grid search for Rollout heuristics
+	/*
 	std::vector<double> backorderThresholdValues = { 0.0, 0.25, 0.5, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0}; 
 	//std::vector<int64_t> setupThresholdValues = { 1, 2 , 3, 4};
 	std::vector<double> inventoryThresholdValues = { 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2 };
+	*/
 	std::vector<int64_t> productValues = { 5, 10 };
 	std::vector<double> deviationValues = { 1.0, 4.0 };
 	std::vector<double> alphaValues = { 0.0 };
@@ -47,16 +43,16 @@ int main() {
 						setupThresholdValues.push_back(i);
 					}
 					// AMBS
-					/*
+					
 					if (dev == 1.0)
 					{
 						inventoryThresholdValues = { 0.5, 0.6 ,0.7 , 0.8, 0.9, 1.0 };
 					}
 					else
 					{
-						inventoryThresholdValues = { 0.8, 0.9, 1.0, 1.25, 1.5, 2.0, 2.25, 2.5 };
+						inventoryThresholdValues = { 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.25, 1.5, 2.0, 2.25, 2.5 };
 					}
-					*/
+					
 					for (int64_t setupThreshold : setupThresholdValues) {
 						for (double backorderThreshold : backorderThresholdValues) {
 							for (double inventoryThreshold : inventoryThresholdValues) {
@@ -85,7 +81,7 @@ int main() {
 
 								// Choose the policy
 								DynaPlex::VarGroup policy_config{
-									{"id",					"ambssuperlite"},
+									{"id",					"ambs"},
 									{"inventory_threshold", inventoryThreshold},
 									{"backorder_threshold", backorderThreshold},
 									{"setup_threshold",		setupThreshold}
@@ -108,9 +104,9 @@ int main() {
 	}
 	
 	// name everything with [nrProducts]_[low/high var]_[alpha]
-	std::string file_name_policy_parameters = "total_results_paper1_policy_parameters_ambssuperlite_1000_newactions_v5.txt";
-	std::string file_name_save_policy_results =	"total_results_paper1_policy_ambssuperlite_1000_newactions_v5.txt";
-	std::string file_name_save_mdp_parameters = "total_results_paper1_mdp_ambssuperlite_1000_newactions_v5.txt";
+	std::string file_name_policy_parameters = "total_results_paper1_policy_parameters_ambs_1000_newactions_v2.txt";
+	std::string file_name_save_policy_results =	"total_results_paper1_policy_ambs_1000_newactions_v2.txt";
+	std::string file_name_save_mdp_parameters = "total_results_paper1_mdp_ambs_1000_newactions_v2.txt";
 	totalResultsPolicyParameters.SaveToFile(file_name_policy_parameters);
 	totalResultsPolicy.SaveToFile(file_name_save_policy_results);
 	totalResultsMDP.SaveToFile(file_name_save_mdp_parameters);

@@ -220,13 +220,13 @@ namespace DynaPlex::Tests {
 					std::vector<int64_t> squaredSamples;
 					samples.reserve(sample_length);
 					squaredSamples.reserve(sample_length);
-					RNG rng{ 1234 };
 					double totalSamples = 0;
 					double totalSquaredDifference = 0;
 					int64_t count5 = 0;
 					int64_t count3 = 0;
 					int64_t count4 = 0;
 					int64_t countOther = 0;
+					DynaPlex::RNG rng{ false, 26071983 ,1234 };
 					for (int i = 0; i < sample_length; i++) {
 						int64_t sample = DiscreteDist::GetUniformSample(mean, range, rng);
 						double difference = static_cast<double>(sample) - mean;

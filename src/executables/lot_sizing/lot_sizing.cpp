@@ -256,11 +256,11 @@ void Paper1Settings() {
 		{"type","mlp"}, //mlp - multi-layer-perceptron. 
 		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{256,256}} //Note: Input/output layer sizes are determined by MDP. 
 	};
-	int64_t num_gens = 8;
+	int64_t num_gens = 5;
 
 	DynaPlex::VarGroup dcl_config{
 		//use defaults everywhere. 
-		{"N",150000},//number of samples
+		{"N",300000},//number of samples
 		{"num_gens",num_gens},//number of neural network generations.
 		{"M",1000},//rollouts per action, default is 1000. 
 		{"H",30 },//horizon, i.e. number of steps for each rollout.
@@ -268,7 +268,7 @@ void Paper1Settings() {
 		{"nn_training",nn_training},
 		{"enable_sequential_halving",true},
 		{"retrain_lastgen_only",false},
-		{"resume_gen",5}
+		{"resume_gen",0}
 	};
 
 	DynaPlex::VarGroup test_config;
@@ -276,7 +276,7 @@ void Paper1Settings() {
 
 	std::vector<double> deviationValues = { 4.0 };
 	std::vector<int64_t> prodValues = { 10 };
-	std::vector<double> capValues = { 1.5 };
+	std::vector<double> capValues = { 1.1 };
 	for (double dev : deviationValues) {
 		for (double prods : prodValues) {
 			for (double capFactor : capValues) {
@@ -510,16 +510,16 @@ void GetPolicyKPIs() {
 
 				DynaPlex::VarGroup nn_architecture{
 					{"type","mlp"}, //mlp - multi-layer-perceptron. 
-					{"hidden_layers",DynaPlex::VarGroup::Int64Vec{256,128,128,128}} //Note: Input/output layer sizes are determined by MDP. 
+					{"hidden_layers",DynaPlex::VarGroup::Int64Vec{256,256}} //Note: Input/output layer sizes are determined by MDP. 
 				};
 				int64_t num_gens = 5;
 
 				DynaPlex::VarGroup dcl_config{
 					//use defaults everywhere. 
-					{"N",50000},//number of samples
+					{"N",300000},//number of samples
 					{"num_gens",num_gens},//number of neural network generations.
-					{"M",2000},//rollouts per action, default is 1000. 
-					{"H",50 },//horizon, i.e. number of steps for each rollout.
+					{"M",1000},//rollouts per action, default is 1000. 
+					{"H",30 },//horizon, i.e. number of steps for each rollout.
 					{"nn_architecture",nn_architecture},
 					{"nn_training",nn_training},
 					{"enable_sequential_halving",true},
@@ -547,8 +547,8 @@ void GetPolicyKPIs() {
 					DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
 					std::int64_t rng_seed = run;
 					using underlying_mdp = DynaPlex::Models::lot_sizing::MDP;
-					Trajectory trajectory{ mdp->NumEventRNGs() };
-					trajectory.SeedRNGProvider(true, rng_seed);
+					Trajectory trajectory{};
+					trajectory.RNGProvider.SeedEventStreams(true, rng_seed);
 					mdp->InitiateState({ &trajectory, 1 });
 					bool final_reached = false;
 
