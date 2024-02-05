@@ -274,7 +274,7 @@ void Paper1Settings() {
 	DynaPlex::VarGroup test_config;
 	test_config.Add("number_of_trajectories", 10000);
 
-	std::vector<double> deviationValues = { 4.0 };
+	std::vector<double> deviationValues = { 1.0 };
 	std::vector<int64_t> prodValues = { 10 };
 	std::vector<double> capValues = { 1.1 };
 	for (double dev : deviationValues) {
