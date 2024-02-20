@@ -202,10 +202,10 @@ namespace DynaPlex::Models {
 			std::vector<int64_t> demand_vector;
 			for (int product = 0; product < nrProducts; product++) {
 				// low volume demand
-				//int64_t demand = DynaPlex::DiscreteDist::GetAdanEenigeResingSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
+				int64_t demand = DynaPlex::DiscreteDist::GetAdanEenigeResingSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
 				
 				// paper 1 result replication
-				int64_t demand = DynaPlex::DiscreteDist::GetUniformSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
+				//int64_t demand = DynaPlex::DiscreteDist::GetUniformSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
 				//DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetAdanEenigeResingDist(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation);
 				//int64_t demand = demand_dist.GetSample(rng);
 				demand_vector.push_back(demand);
