@@ -7,24 +7,28 @@ int main() {
 
 	auto& dp = DynaPlexProvider::Get();	
 	DynaPlex::VarGroup test_config;
-	test_config.Add("number_of_trajectories", 1000); 
+	test_config.Add("number_of_trajectories", 10); 
+	test_config.Add("periods_per_trajectory", 100);
 
-	// Grid search for AMBS heuristics
+	// For AMBS and rollout, the grid values are
+	// BACKORDERS: 0.0-0.5 for both
+	// INVENTORY: 0.5-1.5
+	// SETUPS (half of K, with max at 6)
 	
-	//std::vector<double> backorderThresholdValues = {0.0, 0.1, 0.2, 0.3, 0.4, 0.5}; // above 0.5 is really bad
-	//std::vector<int64_t> setupThresholdValues = { 1, 2 };
-	//std::vector<double> inventoryThresholdValues = {  0.8, 0.9, 1.0};
+	std::vector<double> backorderThresholdValues = { 0.0, 0.1, 0.2, 0.3, 0.4, 0.5}; 
+	std::vector<double> inventoryThresholdValues = { 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5 };
 	
-	// Grid search for Rollout heuristics
-	
-	std::vector<double> backorderThresholdValues = { 0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0, 3.25, 3.5}; 
-	//std::vector<int64_t> setupThresholdValues = { 1, 2 , 3, 4};
-	std::vector<double> inventoryThresholdValues = { 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5 };
-	
-	std::vector<int64_t> productValues = {  5, 10, 20 };
-	std::vector<double> deviationValues = { 1.0, 3.0 };
-	std::vector<double> alphaValues = { 0.0, 0.05, 0.1 };
-	std::vector<double> capValues = { 1.5 , 2.5};
+	// Settings that we are looking at
+	std::vector<int64_t> productValues = {  5 };
+	std::vector<double> deviationValues = { 1.0, 4.0 };
+	std::vector<double> alphaValues = { 0.0 };
+	std::vector<double> capValues = { 1.1, 1.5};
+	double meanDemand = 4.0;
+	int64_t setupTime = 0;
+	double setupCost = 200;
+	bool isNonStationary = false;
+	bool isAMBS = true;
+
 	
 	// creating vargroups
 	DynaPlex::VarGroup totalResultsPolicy;
@@ -36,41 +40,31 @@ int main() {
 			for (double alphaSmoothing : alphaValues) {
 				for (double capFactor : capValues) {
 					std::vector<int64_t> setupThresholdValues;
-					for (int64_t i = 1; i < std::ceil(static_cast<double>(products) / 2.0); i++) {
+					for (int64_t i = 1; i < std::min<int64_t>(6, static_cast<int64_t>(std::ceil(static_cast<double>(products) / 2.0))); i++) {
 						setupThresholdValues.push_back(i);
 					}
-					// AMBS
-					/*
-					if (dev == 1.0)
-					{
-						inventoryThresholdValues = { 0.5, 0.6 ,0.7 , 0.8, 0.9, 1.0 };
-					}
-					else
-					{
-						inventoryThresholdValues = { 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.25, 1.5, 2.0, 2.25, 2.5 };
-					}
-					*/
 					for (int64_t setupThreshold : setupThresholdValues) {
 						for (double backorderThreshold : backorderThresholdValues) {
 							for (double inventoryThreshold : inventoryThresholdValues) {
 								exp_id++;
 								std::cout << exp_id << " ";
-								int64_t cap = static_cast<int64_t>(products * 2 * capFactor);
+								int64_t cap = static_cast<int64_t>(products * meanDemand * capFactor);
 								DynaPlex::VarGroup mdp_config{
 									{"id",						"lot_sizing"},
 									{"penaltyCost",				9.0},
 									{"holdingCost",				1.0},
-									{"setupCost",				100.0},
-									{"setupTime",				1},
+									{"setupCost",				setupCost},
+									{"setupTime",				setupTime},
 									{"capacity",				cap},
 									{"nrProducts",				products},
-									{"discount_factor",			1.0},
-									{"initial_mean",			2.0},
+									{"initial_mean",			meanDemand},
 									{"initial_deviation",		dev},
 									{"smoothingParameter",		alphaSmoothing},
 									{"backorderThresholdAMBS",	backorderThreshold},
 									{"inventoryThresholdAMBS",	inventoryThreshold},
-									{"setupThresholdAMBS",		setupThreshold }
+									{"setupThresholdAMBS",		setupThreshold },
+									{"isNonStationary",			isNonStationary},
+									{"isAMBS",					isAMBS}
 								};
 								std::cout << "mdp initialized" << std::endl;
 								DynaPlex::MDP mdp = dp.GetMDP(mdp_config);
@@ -78,12 +72,26 @@ int main() {
 								std::cout << mdp_config.Dump() << std::endl;
 
 								// Choose the policy
-								DynaPlex::VarGroup policy_config{
-									{"id",					"ambssuperlite"},
-									{"inventory_threshold", inventoryThreshold},
-									{"backorder_threshold", backorderThreshold},
-									{"setup_threshold",		setupThreshold}
-								};
+								DynaPlex::VarGroup policy_config;
+								if (isAMBS)
+								{
+									policy_config = DynaPlex::VarGroup{
+										{"id",					"ambs"},
+										{"inventory_threshold", inventoryThreshold},
+										{"backorder_threshold", backorderThreshold},
+										{"setup_threshold",		setupThreshold}
+									};
+								}
+								else
+								{
+									policy_config = DynaPlex::VarGroup{
+										{"id",					"rollout"},
+										{"inventory_threshold", inventoryThreshold},
+										{"backorder_threshold", backorderThreshold},
+										{"setup_threshold",		setupThreshold}
+									};
+								}
+								
 								auto heuristic_policy = mdp->GetPolicy(policy_config);
 
 								// Create the results
@@ -101,11 +109,11 @@ int main() {
 		}
 	}
 	
-	// name everything with [nrProducts]_[low/high var]_[alpha]
-	std::string file_name_policy_parameters = "total_results_policy_parameters_rollout_1000_newactions_v2.txt";
-	std::string file_name_save_policy_results =	"total_results_policy_rollout_1000_newactions_v2.txt";
-	std::string file_name_save_mdp_parameters = "total_results_mdp_rollout_1000_newactions_v2.txt";
-	totalResultsPolicyParameters.SaveToFile(file_name_policy_parameters);
+	// name everything with name of policy, nr trajectories, etc.
+	std::string file_name_save_policy_results = "total_results_policy_nonstat_";
+	file_name_save_policy_results += (isNonStationary ? "1" : "0") + std::string("_ambs_") + (isAMBS ? "1" : "0") + std::string(".txt");
+	std::string file_name_save_mdp_parameters = "total_results_mdp_nonstat_";
+	file_name_save_mdp_parameters += (isNonStationary ? "1" : "0") + std::string("_ambs_") + (isAMBS ? "1" : "0") + std::string(".txt");
 	totalResultsPolicy.SaveToFile(file_name_save_policy_results);
 	totalResultsMDP.SaveToFile(file_name_save_mdp_parameters);
 

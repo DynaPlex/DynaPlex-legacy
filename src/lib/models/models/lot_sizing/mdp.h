@@ -10,14 +10,10 @@ namespace DynaPlex::Models {
 		class MDP
 		{
 		public:			
-			//This is optional, if you want the discount_factor to be configurable.
-			//The static MDP information returned by GetStaticMDP sets the actual discount_factor used by DynaPlex. 
-			//if not provided, defaults to 1.0.  
-			double  discount_factor;
-
-			//Other MDP variables:
+			//MDP variables:
 			double penaltyCost, holdingCost, setupCost, initialForecast, initialSigma, smoothingParameter, inventoryThresholdAMBS, backorderThresholdAMBS;
 			int64_t setupTime, capacity, nrProducts, setupThresholdAMBS;
+			bool isNonStationary, isAMBS;
 
 			struct SKU
 			{

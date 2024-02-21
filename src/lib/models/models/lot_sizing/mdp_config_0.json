@@ -19,5 +19,7 @@
   "smoothingParameter": 0.05,
   "backorderThresholdAMBS": 0.05,
   "inventoryThresholdAMBS": 1.4,
-  "setupThresholdAMBS": 1
+  "setupThresholdAMBS": 1,
+  "isNonStationary": true,
+  "isAMBS": false
 }

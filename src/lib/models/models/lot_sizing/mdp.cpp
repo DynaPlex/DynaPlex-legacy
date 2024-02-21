@@ -10,15 +10,19 @@ namespace DynaPlex::Models {
 	{
 		VarGroup MDP::GetStaticInfo() const
 		{
-			VarGroup vars;		
+			VarGroup vars;
 			int64_t valid_actions = actions.size();
-			vars.Add("valid_actions",  valid_actions);
-			
-			vars.Add("discount_factor", discount_factor);
-			vars.Add("horizon_type", "finite");
-
-			//potentially add any stuff that was computed for diagnostics purposes
-			//not used by dynaplex framework itself.
+			vars.Add("valid_actions", valid_actions);
+			vars.Add("isNonStationary", isNonStationary);
+			vars.Add("isAMBS", isAMBS);
+			if (isNonStationary)
+			{
+				vars.Add("horizon_type", "finite");
+			}
+			else
+			{
+				vars.Add("horizon_type", "infinite");
+			}
 			
 			return vars;
 		}
@@ -149,8 +153,8 @@ namespace DynaPlex::Models {
 			config.Get("inventoryThresholdAMBS", inventoryThresholdAMBS);
 			config.Get("backorderThresholdAMBS", backorderThresholdAMBS);
 			config.Get("setupThresholdAMBS", setupThresholdAMBS);
-			
-			config.GetOrDefault("discount_factor", discount_factor, 1.0);
+			config.Get("isNonStationary", isNonStationary);
+			config.Get("isAMBS", isAMBS);
 			
 
 			//Creating the list of actions that serves as a lookup table
@@ -202,12 +206,15 @@ namespace DynaPlex::Models {
 			std::vector<int64_t> demand_vector;
 			for (int product = 0; product < nrProducts; product++) {
 				// low volume demand
-				int64_t demand = DynaPlex::DiscreteDist::GetAdanEenigeResingSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
-				
-				// paper 1 result replication
-				//int64_t demand = DynaPlex::DiscreteDist::GetUniformSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
-				//DynaPlex::DiscreteDist demand_dist = DynaPlex::DiscreteDist::GetAdanEenigeResingDist(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation);
-				//int64_t demand = demand_dist.GetSample(rng);
+				int64_t demand;
+				if (isNonStationary)
+				{
+					demand = DynaPlex::DiscreteDist::GetAdanEenigeResingSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
+				}
+				else // paper 1 result replication
+				{
+					demand = DynaPlex::DiscreteDist::GetUniformSample(state.SKUs[product].forecasted_demand, state.SKUs[product].forecasted_deviation, rng);
+				}
 				demand_vector.push_back(demand);
 			}
 			return demand_vector;
@@ -262,17 +269,24 @@ namespace DynaPlex::Models {
 			//Next is product selection. 
 			state.cat = StateCategory::AwaitAction(0);
 
-			//Uncomment below statements when you are doing AMBS simulation
-			//std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
-			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
-			//state.last_product_AMBS = std::get<1>(AMBSPlan);
+			// Calculate new production plan
+			if (isAMBS)
+			{
+				std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
+				state.production_plan_AMBS = std::get<0>(AMBSPlan);
+				state.last_product_AMBS = std::get<1>(AMBSPlan);
+			}
 			
 			
 			// One less event remaining, and starting again with an empty setup list
-			state.remaining_events -= 1;
+			if (isNonStationary) // Only in non-stationary case we go towards finite horizon
+			{
+				state.remaining_events -= 1;
+			}
 			state.new_setups.clear();
 			state.period_setup_costs = 0;
 
+			// Only in non-stationary case we go towards finite horizon
 			if (state.remaining_events == 0)
 			{
 				state.cat = StateCategory::Final();
@@ -342,10 +356,13 @@ namespace DynaPlex::Models {
 			}
 			state.last_product_AMBS = 0;
 			
-			// uncomment on if you run AMBS heuristic
-			//std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
-			//state.production_plan_AMBS = std::get<0>(AMBSPlan);
-			//state.last_product_AMBS = std::get<1>(AMBSPlan);
+			// Recalculate production plan in AMBS
+			if (isAMBS)
+			{
+				std::tuple<std::vector<int64_t>, int64_t> AMBSPlan = DetermineAMBSProductionPlan(state);
+				state.production_plan_AMBS = std::get<0>(AMBSPlan);
+				state.last_product_AMBS = std::get<1>(AMBSPlan);
+			}
 			
 			state.remaining_events = 100;
 			
@@ -610,10 +627,8 @@ namespace DynaPlex::Models {
 		{
 			registry.Register<AMBSPolicy>("ambs",
 				"The heuristic rule used in Van Hezewijk, Dellaert, Van Woensel and Gademann (2023), cannot be used as rollout");
-			registry.Register<AMBSLitePolicy>("ambslite",
-				"The heuristic rule that is a bit less complicated than the one used in Van Hezewijk, Dellaert, Van Woensel and Gademann (2023) and can be used as rollout.");
-			registry.Register<AMBSSuperLitePolicy>("ambssuperlite",
-				"An even lighter policy than the AMBS lite so that it can be used as fast rollout policy");
+			registry.Register<RolloutPolicy>("rollout",
+				"An simpler policy than the AMBS so that it can be used as fast rollout policy");
 		}
 
 		void Register(DynaPlex::Registry& registry)
