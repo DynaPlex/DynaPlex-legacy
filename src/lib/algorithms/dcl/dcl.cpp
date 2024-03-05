@@ -63,6 +63,9 @@ namespace DynaPlex::Algorithms {
 				if(system.WorldRank()==0)
 					trainer.TrainPolicy(nn_architecture, generation + 1, GetPathOfSampleFile(generation),silent);		
 				system.AddBarrier();
+				if (system.WorldRank() == 0)
+					system.remove_file(GetPathOfSampleFile(generation));
+				system.AddBarrier();
 			}
 		}
 	}

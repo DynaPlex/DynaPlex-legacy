@@ -301,14 +301,16 @@ namespace DynaPlex::Models {
 			if (prod_ready.sku_number != state.product_currently_set_up)
 				throw DynaPlex::Error("lot_sizing : GetFeatures - issue in logic");
 			prod_ready.AddSKUToFeatures(features);
-			
 			for (size_t i = 0; i < state.SKUs.size(); i++)
 			{//Add all features again. 
 				state.SKUs[i].AddSKUToFeatures(features);
 			}
 
 			features.Add(state.used_capacity);
-			//features.Add(state.remaining_events);
+			if (isNonStationary)
+			{
+				features.Add(state.remaining_events);
+			}
 		}
 		
 		DynaPlex::StateCategory MDP::GetStateCategory(const State& state) const

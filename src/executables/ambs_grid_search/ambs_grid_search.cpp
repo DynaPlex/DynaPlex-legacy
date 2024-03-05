@@ -1,4 +1,5 @@
 #include <iostream>
+#include <cmath>
 #include "dynaplex/dynaplexprovider.h"
 
 using namespace DynaPlex;
@@ -7,26 +8,25 @@ int main() {
 
 	auto& dp = DynaPlexProvider::Get();	
 	DynaPlex::VarGroup test_config;
-	test_config.Add("number_of_trajectories", 10); 
+	test_config.Add("number_of_trajectories", 1000); 
 	test_config.Add("periods_per_trajectory", 100);
 
 	// For AMBS and rollout, the grid values are
 	// BACKORDERS: 0.0-0.5 for both
 	// INVENTORY: 0.5-1.5
 	// SETUPS (half of K, with max at 6)
-	
 	std::vector<double> backorderThresholdValues = { 0.0, 0.1, 0.2, 0.3, 0.4, 0.5}; 
 	std::vector<double> inventoryThresholdValues = { 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5 };
 	
 	// Settings that we are looking at
-	std::vector<int64_t> productValues = {  5 };
-	std::vector<double> deviationValues = { 1.0, 4.0 };
-	std::vector<double> alphaValues = { 0.0 };
-	std::vector<double> capValues = { 1.1, 1.5};
-	double meanDemand = 4.0;
-	int64_t setupTime = 0;
-	double setupCost = 200;
-	bool isNonStationary = false;
+	std::vector<int64_t> productValues = {  5, 10, 15, 20 };
+	std::vector<double> deviationValues = { 1.0, 2.0 };
+	std::vector<double> alphaValues = { 0.0, 0.025, 0.05 };
+	std::vector<double> capValues = { 1.5, 2.5};
+	double meanDemand = 2.0;
+	int64_t setupTime = 1;
+	double setupCost = 100;
+	bool isNonStationary = true;
 	bool isAMBS = true;
 
 	

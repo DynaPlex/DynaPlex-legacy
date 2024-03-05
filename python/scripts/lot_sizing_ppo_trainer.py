@@ -22,34 +22,32 @@ vars = {
     "holdingCost":              1.0,
     "setupCost":                200.0,
     "setupTime":                0,
-    "capacity":                 60,
-    "nrProducts":               10,
-    "discount_factor":          1.0,
+    "capacity":                 22,
+    "nrProducts":               5,
     "initial_mean":             4.0,
     "initial_deviation":        1.0,
     "smoothingParameter":       0.0,
     "backorderThresholdAMBS":	0.0,
-    "inventoryThresholdAMBS":	0.8,
-    "setupThresholdAMBS":		2
+    "inventoryThresholdAMBS":	1.0,
+    "setupThresholdAMBS":		1,
+    "isNonStationary":			False,
+    "isAMBS": 					False,
 }
 
 mdp = dynaplex.get_mdp(**vars)
 
 # Training parameters
-train_args = {"hidden_dim": 256,
+train_args = {"hidden_dim": 128,
               "lr": 1e-4,
-              "discount_factor": 1.0,
-              # "discount_factor": 1.0,
               "batch_size": 64,
-              "max_batch_size": 0,  # 0 means step_per_collect amount
               "nr_train_envs": 8,
               "nr_test_envs": 8,
-              "max_epoch": 10000,
-              "episode_per_collect": 3,
+              "max_epoch": 1000,
+              "episode_per_collect": 10,
               "step_per_epoch": 2048,
               "repeat_per_collect": 10,
               "replay_buffer_size": 20000,
-              "episode_per_test": 10    # in order to use test environments, episodes should be guaranteed to get to terminations
+              "episode_per_test": 100,
               }
 
 
@@ -64,15 +62,35 @@ def save_best_fn(policy):
                    {'input_type': 'dict', 'num_inputs': mdp.num_flat_features(), 'num_outputs': mdp.num_valid_actions()},
                    save_path)
 
-
 def get_env():
-    return BaseEnv(mdp)
-
+    return BaseEnv(mdp, num_periods_until_done=100)
 
 def get_test_env():    
-    return BaseEnv(mdp, train_args["episode_per_test"])
+    return BaseEnv(mdp, num_periods_until_done=100)
 
+def preprocess_function(**kwargs):
+    """
+    Observations contain the mask as part of a dictionary.
+    This function ensures that the data gathered in training and testing are in the correct format.
+    """
+    if "obs" in kwargs:
+        obs_with_tensors = [
+            {"obs": torch.from_numpy(obs['obs']).to(torch.float).to(device=device),
+             "mask": torch.from_numpy(obs['mask']).to(torch.bool).to(device=device)}
+            for obs in kwargs["obs"]]
+        kwargs["obs"] = obs_with_tensors
+    if "obs_next" in kwargs:
+        obs_with_tensors = [
+            {"obs": torch.from_numpy(obs['obs']).to(torch.float).to(device=device),
+             "mask": torch.from_numpy(obs['mask']).to(torch.bool).to(device=device)}
+            for obs in kwargs["obs_next"]]
+        kwargs["obs_next"] = obs_with_tensors
+    if "rew" in kwargs:
+        scale_factor = 2000
+        kwargs["rew"] = [max(rew/ scale_factor, -10)  for rew in kwargs["rew"]]
+    return kwargs
 
+'''
 def preprocess_function(**kwargs):
     """
     Observations contain the mask as part of a dictionary.
@@ -81,11 +99,11 @@ def preprocess_function(**kwargs):
     """
     state_scale_list = []
     for i in range(0, vars['nrProducts'] + 1):
-        state_scale_list.append(vars['initial_mean'])
-        state_scale_list.append(vars['initial_deviation'])
-        state_scale_list.append(15*vars['initial_mean'])
-        state_scale_list.append(vars['capacity'])
-        state_scale_list.append(1.0)
+        state_scale_list.append(vars['initial_mean']) #demand
+        state_scale_list.append(vars['initial_deviation']) # deviation
+        state_scale_list.append(15*vars['initial_mean']) # inventory
+        state_scale_list.append(vars['capacity']) # production quantity
+        state_scale_list.append(1.0) # setup
     state_scale_list.append(vars['capacity'])
     state_scale_vector = np.array(state_scale_list)
     if "obs" in kwargs:
@@ -102,9 +120,9 @@ def preprocess_function(**kwargs):
         kwargs["obs_next"] = obs_with_tensors
     if "rew" in kwargs:
         scale_factor = 2000
-        kwargs["rew"] = [rew / scale_factor for rew in kwargs["rew"]]
+        kwargs["rew"] = [max(rew/ scale_factor, -10)  for rew in kwargs["rew"]]
     return kwargs
-
+'''
 if __name__ == '__main__':
 
     train = True
@@ -137,7 +155,7 @@ if __name__ == '__main__':
         # define PPO policy
         policy = ts.policy.PPOPolicy(TianshouModuleWrapper(actor_net), critic_net, optim,
                                      dist_fn=torch.distributions.categorical.Categorical,
-                                     deterministic_eval=True,
+                                     deterministic_eval=True, reward_normalization = False,
                                      )
         policy.action_type = "discrete"
 
@@ -161,26 +179,29 @@ if __name__ == '__main__':
         test_collector = ts.data.Collector(policy, test_envs, exploration_noise=False, preprocess_fn=preprocess_function)
         test_collector.reset()
 
-
         # train the policy
         print("Starting training")
         policy.train()
+        np.random.seed(1)
         trainer = ts.trainer.OnpolicyTrainer(
-            policy, collector, test_collector=None,
+            policy, 
+            collector, 
+            test_collector=None,
+            episode_per_test=train_args['episode_per_test'],
             max_epoch=train_args["max_epoch"],
             step_per_epoch=train_args["step_per_epoch"],
             episode_per_collect=train_args["episode_per_collect"],
-            episode_per_test=train_args["episode_per_test"], 
             batch_size=train_args["batch_size"],
             repeat_per_collect=train_args["repeat_per_collect"],
             logger=logger, test_in_train=False,
+            show_progress=True,
             save_best_fn=save_best_fn)
         print(f'save location:{policy_path()}')
         result = trainer.run()
         print(f'Finished training!')
 
-    policies = [dynaplex.load_policy(mdp, policy_path()), mdp.get_policy("random")]
-    comparer = dynaplex.get_comparer(mdp, number_of_trajectories=256, periods_per_trajectory=10000, rng_seed=12)
+    policies = [mdp.get_policy(id="rollout", backorder_threshold = 0.0, inventory_threshold = 1.0, setup_threshold = 1), dynaplex.load_policy(mdp, policy_path())]
+    comparer = dynaplex.get_comparer(mdp, number_of_trajectories=10000, periods_per_trajectory=100, rng_seed=12)
 
     comparison = comparer.compare(policies)
     result = [(item['policy']['id'], item['mean']) for item in comparison]

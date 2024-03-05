@@ -15,7 +15,7 @@ bld/
 [Ll]og/
 [Ll]ogs/
 [Bb]uild/
-
+bash/
 [Pp]ython/dp/*pyd
 [Pp]ython/dp/*so
 [Pp]ython/dp.egg-info
