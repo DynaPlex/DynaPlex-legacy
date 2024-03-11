@@ -553,11 +553,13 @@ namespace DynaPlex::Erasure
 						if constexpr (HasGetEvent<t_MDP, t_Event, DynaPlex::RNG>)
 						{
 							t_Event Event = mdp->GetEvent(traj.RNGProvider.GetEventRNG(event_stream));
+							//traj.LastEvent = Event;
 							traj.CumulativeReturn += mdp->ModifyStateWithEvent(state, Event) * traj.EffectiveDiscountFactor;
 						}
 						else if constexpr (HasGetStateDependentEvent<t_MDP, t_State, t_Event, DynaPlex::RNG>)
 						{
 							t_Event Event = mdp->GetEvent(state, traj.RNGProvider.GetEventRNG(event_stream));
+							traj.LastEvent = Event;
 							traj.CumulativeReturn += mdp->ModifyStateWithEvent(state, Event) * traj.EffectiveDiscountFactor;
 						}
 						else

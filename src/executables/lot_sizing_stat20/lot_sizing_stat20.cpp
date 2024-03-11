@@ -279,7 +279,7 @@ void NonStationarySettingsK15() {
 
 	DynaPlex::VarGroup nn_architecture{
 		{"type","mlp"}, //mlp - multi-layer-perceptron. 
-		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{128,128}} //Note: Input/output layer sizes are determined by MDP. 
+		{"hidden_layers",DynaPlex::VarGroup::Int64Vec{256,256}} //Note: Input/output layer sizes are determined by MDP. 
 	};
 	int64_t num_gens = 5;
 

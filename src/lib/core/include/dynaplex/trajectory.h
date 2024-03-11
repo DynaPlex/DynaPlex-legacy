@@ -25,6 +25,7 @@ namespace DynaPlex {
 		  * Do not manually change this, unless you know what you are doing. 
 		  */
 		int64_t PeriodCount;
+		std::vector<int64_t> LastEvent;
 		/**
 	      * Effective discount factor based on the number of events since initiation / last reset. 
 		  * Multiplied by the DiscountFactor before each event: Automatically kept up-to-date with calls to MDP->func(Trajectories, ...).

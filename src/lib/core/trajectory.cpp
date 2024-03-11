@@ -3,6 +3,7 @@ namespace DynaPlex {
 	
 	Trajectory::Trajectory(int64_t externalIndex):
 	    NextAction{},
+		LastEvent{},
 		Category{},
 		PeriodCount{ 0 },
 		EffectiveDiscountFactor{ 1.0 },
