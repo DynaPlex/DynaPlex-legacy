@@ -44,7 +44,13 @@ namespace DynaPlex
 		 */
 		virtual bool IsAllowedAction(const DynaPlex::dp_State&, int64_t action) const = 0;
 
-		
+		/**
+		 * Retrieves the number of allowed actions in a given state.
+		 *
+		 * @return the number of allowed actions for the MDP.
+		 */
+		virtual int64_t CountAllowedActions(const DynaPlex::dp_State&) const = 0;
+
 		/**
 		 * Determines if the MDP provides a state representations with flat features.
 		 *
@@ -222,6 +228,10 @@ namespace DynaPlex
 		 */
 		virtual bool ProvidesEventProbs() const = 0;
 
+		/**
+		 * Returns the state category for this is state.
+		 */
+		virtual DynaPlex::StateCategory GetStateCategory(const DynaPlex::dp_State& dp_state) const = 0;
 
 		/**
 		 * Generates a policy specific to this MDP based on the provided VarGroup.
