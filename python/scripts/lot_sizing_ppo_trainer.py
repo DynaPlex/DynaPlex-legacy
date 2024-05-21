@@ -15,6 +15,10 @@ from dp.utils.tianshou.network_wrapper import TianshouModuleWrapper
 from dp.gym.base_env import BaseEnv
 from scripts.networks.lot_sizing_actor_critic_mlp import CriticMLP, ActorMLP
 
+
+#set to false to test existing ppo checkpoint
+train = False
+
 # give the environment variables to initiate mdp
 vars = {
     "id":                       "lot_sizing",
@@ -38,16 +42,16 @@ mdp = dynaplex.get_mdp(**vars)
 
 # Training parameters
 train_args = {"hidden_dim": 128,
-              "lr": 1e-4,
+              "lr": 6e-4,
               "batch_size": 64,
               "nr_train_envs": 8,
               "nr_test_envs": 8,
-              "max_epoch": 1000,
-              "episode_per_collect": 10,
+              "max_epoch": 50,
+              "episode_per_collect": 100,
               "step_per_epoch": 2048,
               "repeat_per_collect": 10,
               "replay_buffer_size": 20000,
-              "episode_per_test": 100,
+              "episode_per_test": 25,
               }
 
 
@@ -85,9 +89,9 @@ def preprocess_function(**kwargs):
              "mask": torch.from_numpy(obs['mask']).to(torch.bool).to(device=device)}
             for obs in kwargs["obs_next"]]
         kwargs["obs_next"] = obs_with_tensors
-    if "rew" in kwargs:
-        scale_factor = 2000
-        kwargs["rew"] = [max(rew/ scale_factor, -10)  for rew in kwargs["rew"]]
+    #if "rew" in kwargs:
+    #    scale_factor = 2000
+    #    kwargs["rew"] = [max(rew/ scale_factor, -10)  for rew in kwargs["rew"]]
     return kwargs
 
 '''
@@ -125,7 +129,6 @@ def preprocess_function(**kwargs):
 '''
 if __name__ == '__main__':
 
-    train = True
     if train:
         model_name = "ppo_model_dict_scaled.pt"     #used for tensorboard logging
         device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -155,7 +158,8 @@ if __name__ == '__main__':
         # define PPO policy
         policy = ts.policy.PPOPolicy(TianshouModuleWrapper(actor_net), critic_net, optim,
                                      dist_fn=torch.distributions.categorical.Categorical,
-                                     deterministic_eval=True, reward_normalization = False,
+                                     deterministic_eval=True, advantage_normalization=True,
+                                     reward_normalization=False, discount_factor=1,
                                      )
         policy.action_type = "discrete"
 
@@ -169,36 +173,39 @@ if __name__ == '__main__':
         train_envs = ts.env.DummyVectorEnv(
             [get_env for _ in range(train_args["nr_train_envs"])]
         )
-        collector = ts.data.Collector(policy, train_envs, ts.data.VectorReplayBuffer(train_args["replay_buffer_size"], train_args["nr_train_envs"]), exploration_noise=True, preprocess_fn=preprocess_function)
-        collector.reset()
+        if train:
+            collector = ts.data.Collector(policy, train_envs, ts.data.VectorReplayBuffer(train_args["replay_buffer_size"], train_args["nr_train_envs"]), exploration_noise=False, preprocess_fn=preprocess_function)
+            collector.reset()
 
         # create nr_envs test environments
         test_envs = ts.env.DummyVectorEnv(
             [get_test_env for _ in range(train_args["nr_test_envs"])]
         )
-        test_collector = ts.data.Collector(policy, test_envs, exploration_noise=False, preprocess_fn=preprocess_function)
-        test_collector.reset()
+        if train:
+            test_collector = ts.data.Collector(policy, test_envs, exploration_noise=False, preprocess_fn=preprocess_function)
+            test_collector.reset()
 
-        # train the policy
-        print("Starting training")
-        policy.train()
-        np.random.seed(1)
-        trainer = ts.trainer.OnpolicyTrainer(
-            policy, 
-            collector, 
-            test_collector=None,
-            episode_per_test=train_args['episode_per_test'],
-            max_epoch=train_args["max_epoch"],
-            step_per_epoch=train_args["step_per_epoch"],
-            episode_per_collect=train_args["episode_per_collect"],
-            batch_size=train_args["batch_size"],
-            repeat_per_collect=train_args["repeat_per_collect"],
-            logger=logger, test_in_train=False,
-            show_progress=True,
-            save_best_fn=save_best_fn)
-        print(f'save location:{policy_path()}')
-        result = trainer.run()
-        print(f'Finished training!')
+        if train:
+            # train the policy
+            print("Starting training")
+            policy.train()
+            np.random.seed(1)
+            trainer = ts.trainer.OnpolicyTrainer(
+                policy, 
+                collector, 
+                test_collector=test_collector,
+                episode_per_test=train_args['episode_per_test'],
+                max_epoch=train_args["max_epoch"],
+                step_per_epoch=train_args["step_per_epoch"],
+                episode_per_collect=train_args["episode_per_collect"],
+                batch_size=train_args["batch_size"],
+                repeat_per_collect=train_args["repeat_per_collect"],
+                logger=logger, test_in_train=True,
+                show_progress=True,
+                save_best_fn=save_best_fn)
+            print(f'save location:{policy_path()}')
+            result = trainer.run()
+            print(f'Finished training!')
 
     policies = [mdp.get_policy(id="rollout", backorder_threshold = 0.0, inventory_threshold = 1.0, setup_threshold = 1), dynaplex.load_policy(mdp, policy_path())]
     comparer = dynaplex.get_comparer(mdp, number_of_trajectories=10000, periods_per_trajectory=100, rng_seed=12)

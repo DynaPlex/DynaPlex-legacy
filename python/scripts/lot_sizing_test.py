@@ -44,7 +44,7 @@ maxsteps = 10000
 for i in range(0, maxsteps):
     
 
-print(initial_state)
+#print(initial_state)
 res = env.step(1)
 print(res)
 res = env.step(9)

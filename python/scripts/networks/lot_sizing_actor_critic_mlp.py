@@ -9,12 +9,13 @@ class ActorMLP(torch.nn.Module):
         super(ActorMLP, self).__init__()
         self.min_val = min_val
         self.output_dim = output_dim
+        self.max_action = None
 
         self.actor = Sequential(
             Linear(input_dim, hidden_dim),
             activation(),
-            Linear(hidden_dim, hidden_dim),
-            activation(),
+            #Linear(hidden_dim, hidden_dim),
+            #activation(),
             Linear(hidden_dim, hidden_dim),
             activation(),
             Linear(hidden_dim, output_dim)
@@ -37,7 +38,7 @@ class ActorMLP(torch.nn.Module):
 
         x = observations['obs'] / self.scaling_tensor
         x = self.actor(x)
-        x = torch.clamp(x, min = -1, max=1)
+        #x = torch.clamp(x, min = -1, max=1)
 
         #if we are in inference mode, mask is optional:
         if observations.get('mask') is not None:
@@ -59,8 +60,8 @@ class CriticMLP(torch.nn.Module):
         self.critic = Sequential(
             Linear(input_dim, hidden_dim),
             activation(),
-            Linear(hidden_dim, hidden_dim),
-            activation(),
+            #Linear(hidden_dim, hidden_dim),
+            #activation(),
             Linear(hidden_dim, hidden_dim),
             activation(),
             Linear(hidden_dim, 1)
@@ -84,7 +85,7 @@ class CriticMLP(torch.nn.Module):
         batch_data = observations['obs']
 
         x = batch_data.clone().detach() / self.scaling_tensor
-        x = torch.clamp(x, min = -1, max=1)
+        #x = torch.clamp(x, min = -1, max=1)
         #torch.tensor(batch_data, dtype=torch.float)
         x = self.critic(x)
         return x
