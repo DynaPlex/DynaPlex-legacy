@@ -85,4 +85,15 @@ When using the software, please cite as follows:
 
 ## Algorithms
 
-The DCL algorithm is available, for an example usage see [here](src/executables/dcl_example/dcl_example.cpp). 
+The DCL algorithm is available, for an example usage see [here](src/executables/dcl_example/dcl_example.cpp).
+
+---
+
+## Papers
+
+### Scalable deep reinforcement learning in the non-stationary capacitated lot sizing problem
+L van Hezewijk, NP Dellaert, WL van Jaarsveld - *International Journal of Production Economics*, 2025
+
+The code for this paper is available in the [`lotteh`](https://github.com/DynaPlex/DynaPlex/tree/lotteh) branch. Key executables:
+- [`src/executables/lot_sizing/lot_sizing.cpp`](https://github.com/DynaPlex/DynaPlex/blob/lotteh/src/executables/lot_sizing/lot_sizing.cpp)
+- [`src/executables/ambs_grid_search/ambs_grid_search.cpp`](https://github.com/DynaPlex/DynaPlex/blob/lotteh/src/executables/ambs_grid_search/ambs_grid_search.cpp)
