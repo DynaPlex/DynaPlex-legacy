@@ -2,6 +2,18 @@
    :alt: DynaPlex logo
    :figwidth: 100%
 
+.. important::
+
+   **This site documents the legacy C++20 DynaPlex**, which is no longer
+   actively developed. The current DynaPlex is a Python library,
+   installable with ``pip install dynaplex``:
+
+   - Public home of the current library: https://github.com/DynaPlex/DynaPlex
+   - Documentation of the current library: https://dynaplex.github.io/DynaPlex/
+
+   The legacy source code documented here remains available in the archived
+   `DynaPlex-legacy repository <https://github.com/DynaPlex/DynaPlex-legacy>`_.
+
 DynaPlex is a software library for solving Markov Decision Problems and similar models (POMDP, HMM) written primarily in C++20 with bindings for python. It supports 
 deep reinforcement learning, approximate dynamic programming, classical parameterized policies, and exact methods based on policy and value iteration. Models in DynaPlex are written in C++, and exposed via a generic and vectorized interface. 
 
@@ -13,7 +25,7 @@ Cloning the Repository with Dependencies
 When cloning the repository, it's essential to also download the required submodules:
 
 ```bash
-git clone --recurse-submodules https://github.com/DynaPlex/DynaPlex.git
+git clone --recurse-submodules https://github.com/DynaPlex/DynaPlex-legacy.git
 ```
 
 if you did not recurse submodules, or if you use other tools for cloning repos, please somehow ensure that submodules (especially googletest) are available. 
